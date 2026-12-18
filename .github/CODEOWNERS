@@ -1,8 +1,8 @@
-# Replace @<owner> with people or teams that have write access.
+# The people who approve changes in this repository. Owners need write access.
 # The last matching pattern wins.
-/.claude/       @<owner>
-/CLAUDE.md      @<owner>
-/.github/       @<owner>
-/contracts/     @<owner>
-/docs/          @<owner>
-/src/*/ports/   @<owner>
+/.claude/       @Diegogp95
+/CLAUDE.md      @Diegogp95
+/.github/       @Diegogp95
+/contracts/     @Diegogp95
+/docs/          @Diegogp95
+/src/*/ports/   @Diegogp95
