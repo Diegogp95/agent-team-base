@@ -12,7 +12,7 @@ Nothing else to install. The checks use PowerShell on Windows, and `sh` with `aw
 ## Start a project
 
 1. Create a repository from this template.
-2. In `.github/CODEOWNERS`, replace `@<owner>` with the people or teams that approve changes. They need write access.
+2. In `.github/CODEOWNERS`, replace `@Diegogp95` with the people or teams that approve changes in the new project. They need write access.
 3. Protect `main`: require a pull request, one approval, code owner review, and the `ownership` and `repository` checks.
 4. Give the GitHub agent its own GitHub account or app, and save its login in the repository variable `AGENT_GITHUB_LOGIN`.
 5. Replace the `example` module with your first real module. See [adding a module](docs/policies/agents.md#adding-a-module).

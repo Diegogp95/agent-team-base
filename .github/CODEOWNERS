@@ -1,8 +1,9 @@
-# Replace @<owner> with people or teams that have write access.
+# Projects created from this template: replace @Diegogp95 with your own people or
+# teams that have write access.
 # The last matching pattern wins.
-/.claude/       @<owner>
-/CLAUDE.md      @<owner>
-/.github/       @<owner>
-/contracts/     @<owner>
-/docs/          @<owner>
-/src/*/ports/   @<owner>
+/.claude/       @Diegogp95
+/CLAUDE.md      @Diegogp95
+/.github/       @Diegogp95
+/contracts/     @Diegogp95
+/docs/          @Diegogp95
+/src/*/ports/   @Diegogp95
