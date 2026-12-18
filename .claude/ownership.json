@@ -1,0 +1,12 @@
+{
+  "defaultOwner": "architecture",
+  "explicitOwnerRequired": ["src/", "tests/", "docs/modules/"],
+  "shared": ["docs/reports/"],
+  "agents": {
+    "orchestrator": [],
+    "github": [],
+    "architecture": ["docs/", "contracts/", "tests/architecture/", ".github/"],
+    "agent-manager": [".claude/", "CLAUDE.md"],
+    "example": ["src/example/", "tests/example/", "docs/modules/example/"]
+  }
+}

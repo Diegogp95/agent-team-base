@@ -1,0 +1,8 @@
+# Replace @<owner> with people or teams that have write access.
+# The last matching pattern wins.
+/.claude/       @<owner>
+/CLAUDE.md      @<owner>
+/.github/       @<owner>
+/contracts/     @<owner>
+/docs/          @<owner>
+/src/*/ports/   @<owner>

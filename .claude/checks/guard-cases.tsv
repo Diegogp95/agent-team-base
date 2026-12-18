@@ -1,0 +1,25 @@
+# Guard cases shared by tests.sh and tests.ps1. Tab-separated: system, exit code, name, hook input. @ROOT@ is the repository.
+all	0	own module	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"@ROOT@/src/demo/domain/a.cs","content":"x"}}
+all	0	relative path	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"src/demo/a.cs","content":"x"}}
+all	0	module docs beat docs	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"docs/modules/demo/README.md","content":"x"}}
+all	0	docs	{"cwd":"@ROOT@","agent_type":"architecture","tool_name":"Write","tool_input":{"file_path":"docs/a.md","content":"x"}}
+all	0	root falls to the default	{"cwd":"@ROOT@","agent_type":"architecture","tool_name":"Write","tool_input":{"file_path":"README.md","content":"x"}}
+all	0	exact file	{"cwd":"@ROOT@","agent_type":"agent-manager","tool_name":"Write","tool_input":{"file_path":"CLAUDE.md","content":"x"}}
+all	2	exact file is not a prefix	{"cwd":"@ROOT@","agent_type":"agent-manager","tool_name":"Write","tool_input":{"file_path":"CLAUDE.md.bak","content":"x"}}
+all	0	shared path	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"docs/reports/week.md","content":"x"}}
+all	0	escaped characters	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"src/\u00f1/a.cs","content":"x"}}
+all	0	UTF-8 characters	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"src/ñ/a.cs","content":"x"}}
+all	2	path of another agent	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"docs/a.md","content":"x"}}
+all	2	path without an owner	{"cwd":"@ROOT@","agent_type":"architecture","tool_name":"Write","tool_input":{"file_path":"src/Program.cs","content":"x"}}
+all	2	similar module name	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"src/demo2/a.cs","content":"x"}}
+all	2	traversal	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"src/demo/../../CLAUDE.md","content":"x"}}
+all	2	outside the repository	{"cwd":"@ROOT@","agent_type":"architecture","tool_name":"Write","tool_input":{"file_path":"@ROOT@/../a.md","content":"x"}}
+all	2	orchestrator writes nothing	{"cwd":"@ROOT@","agent_type":"orchestrator","tool_name":"Write","tool_input":{"file_path":"README.md","content":"x"}}
+all	2	unknown agent	{"cwd":"@ROOT@","agent_type":"general-purpose","tool_name":"Write","tool_input":{"file_path":"README.md","content":"x"}}
+all	2	missing agent	{"cwd":"@ROOT@","agent_type":"","tool_name":"Write","tool_input":{"file_path":"README.md","content":"x"}}
+all	2	link to another owner	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"src/demo/link/a.md","content":"x"}}
+all	2	invalid input	{"agent_type":"demo"
+all	2	file content is not read as fields	{"agent_type":"demo","tool_input":{"content":"\",\"file_path\":\"src/demo/a\\","file_path":"docs/a.md"}}
+all	0	notebook	{"agent_type":"demo","tool_input":{"notebook_path":"src/demo/a.ipynb"}}
+windows	0	Windows separators	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"src\\demo\\a.cs","content":"x"}}
+windows	0	case is ignored	{"cwd":"@ROOT@","agent_type":"demo","tool_name":"Write","tool_input":{"file_path":"SRC/Demo/a.cs","content":"x"}}

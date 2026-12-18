@@ -1,0 +1,33 @@
+name: guards
+
+# Runs the checks on the other supported systems, only when they change.
+on:
+  pull_request:
+    paths:
+      - .claude/checks/**
+      - .github/workflows/guards.yml
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: .claude/checks/validate.ps1
+      - run: .claude/checks/tests.ps1
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sh .claude/checks/validate.sh
+      - run: sh .claude/checks/tests.sh

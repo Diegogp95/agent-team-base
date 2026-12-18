@@ -1,0 +1,31 @@
+# Pull request policy
+
+## Branches and commits
+
+- Branch: `<agent>/<task>-<short-name>`, for example `example/PROJ-12-read-tags`.
+- Commit: one logical change, with an imperative summary of up to 72 characters.
+- No direct pushes to `main` and no force-pushes.
+
+## Pull requests
+
+- One pull request carries the work of one agent.
+- The description starts with `Agent: <name>@<version>` and `Task: <Jira key>`. People write `Agent: human`.
+- It says what changes, why and how it was verified.
+- Aim for at most 400 changed lines, not counting generated files. Split larger work or explain why it cannot be split.
+- UI changes include screenshots.
+
+## Reviewers
+
+- At least one approval is required.
+- `github` requests a review from the `CODEOWNERS` of the paths touched.
+- Authors cannot review their own work. If the author is the owner, `github` asks them whom to assign.
+- On paths that require an owner's approval, the reviewer must also be listed in `CODEOWNERS`.
+
+## Merging
+
+| Change | Who decides |
+| --- | --- |
+| Agents, policies, architecture, contracts, ports, CI | A person listed in `CODEOWNERS` |
+| The inside of a module | `github` merges after one approval |
+
+`github` merges only when every required check passes. It works under its own GitHub identity, never under a person's account.
