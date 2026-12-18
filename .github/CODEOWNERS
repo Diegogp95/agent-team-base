@@ -1,5 +1,4 @@
-# Projects created from this template: replace @Diegogp95 with your own people or
-# teams that have write access.
+# The people who approve changes in this repository. Owners need write access.
 # The last matching pattern wins.
 /.claude/       @Diegogp95
 /CLAUDE.md      @Diegogp95
