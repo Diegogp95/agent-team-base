@@ -5,6 +5,7 @@
   "agents": {
     "orchestrator": [],
     "github": [],
+    "researcher": [],
     "architecture": ["docs/", "contracts/", "tests/architecture/", ".github/"],
     "agent-manager": [".claude/", "CLAUDE.md", "plugins/", ".claude-plugin/"],
     "example": ["src/example/", "tests/example/", "docs/modules/example/"]
