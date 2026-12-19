@@ -4,6 +4,6 @@ Versions of the base. Each version also needs a migration note for projects crea
 
 ## 0.1.0
 
-- Agents: orchestrator, github, architecture, agent-manager and an example module specialist.
+- Agents: orchestrator, github, researcher, architecture, agent-manager and an example module specialist.
 - Policies, ownership map, write guard hook and pull request ownership check.
 - Migration: none, first version.

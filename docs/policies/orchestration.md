@@ -2,6 +2,7 @@
 
 ## Plan
 
+- Before dividing a large problem, ask `researcher` when outside sources or options must be compared. The orchestrator makes the decision.
 - Split a request into tasks that each have one owner. Work that crosses modules becomes one task per module.
 - If a port must change, do that first and on its own: the specialist proposes it, architecture reviews it and a person approves it.
 - If a path has no owner, assign it through agent-manager before the work starts.
