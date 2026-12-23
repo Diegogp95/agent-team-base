@@ -19,7 +19,7 @@
 1. `agent-team:agent-manager` copies `.claude/templates/module-specialist.md` to `.claude/agents/<module>.md`.
 2. It adds the module's three paths to the ownership map and the agent to the orchestrator's `Agent(...)` list.
 3. A person approves and merges that pull request.
-4. The specialist starts work in the next pull request, because the `ownership` check uses the rules on `main`.
+4. The specialist starts work in the next pull request, as the rule for [ownership map changes](pull-requests.md#ownership-map-changes) says.
 
 ## Retiring an agent
 
