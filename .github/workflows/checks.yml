@@ -10,8 +10,9 @@ permissions:
 jobs:
   ownership:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
@@ -27,10 +28,18 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
           sh "$RUNNER_TEMP/base/.claude/checks/check-pr.sh" "$BASE_SHA" "$HEAD_SHA"
 
+  # The reusable workflow that projects call. Here it runs in source mode, the same check as the ownership job above.
+  # A job that calls a reusable workflow cannot set timeout-minutes; the called job sets it.
+  agent-team:
+    uses: ./.github/workflows/ownership.yml
+    with:
+      agent-github-login: ${{ vars.AGENT_GITHUB_LOGIN }}
+
   repository:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: sh .claude/checks/validate.sh

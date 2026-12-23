@@ -1,0 +1,87 @@
+name: agent-team
+
+# The pull request check, as a reusable workflow. Projects call it at a release tag; see the README,
+# "Add the team to a project". This repository calls it too, from checks.yml.
+# In a project it:
+#   1. takes the ownership check of the release named in agent-team.json on the base branch, from this repository,
+#      and the ownership map from the project's base branch, so a pull request cannot change the rules that judge it;
+#   2. compares the project's .claude/skills/agent-team/ with the release named in agent-team.json on the pull request;
+#   3. checks every changed file against the paths of the agent the description declares;
+#   4. runs the plugin's validator on the project.
+# In this repository, the source of the plugin, the check and the map come from the base branch, and steps 2 and 4
+# are skipped: the plugin folder is edited here, and the repository job of checks.yml already runs the validator.
+on:
+  workflow_call:
+    inputs:
+      agent-github-login:
+        description: Login of the agents' GitHub account. Pass vars.AGENT_GITHUB_LOGIN.
+        required: true
+        type: string
+      source-repository:
+        description: The repository that releases the agent-team plugin.
+        required: false
+        type: string
+        default: Diegogp95/agent-team-base
+
+permissions:
+  contents: read
+
+jobs:
+  ownership:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: sh
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      SOURCE_URL: ${{ github.server_url }}/${{ inputs.source-repository }}.git
+      IS_SOURCE: ${{ github.repository == inputs.source-repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get the check, and the ownership map of the base branch
+        run: |
+          judge=$RUNNER_TEMP/agent-team
+          mkdir -p "$judge/.claude"
+          files='.claude/checks/check-pr.sh .claude/skills/agent-team/scripts'
+          if [ "$IS_SOURCE" = true ]; then
+            commit=$BASE_SHA
+          else
+            # The release named on the base branch; the first pull request, which adds agent-team.json, names its own.
+            from=$BASE_SHA
+            git cat-file -e "$BASE_SHA:agent-team.json" 2>/dev/null || from=$HEAD_SHA
+            version=$(git show "$from:agent-team.json" | tr -d '\r' |
+              sed -n 's/.*"baseVersion"[[:blank:]]*:[[:blank:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+            printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ||
+              { echo "ERROR: agent-team.json needs 'baseVersion' set to a released version; found '$version'."; exit 1; }
+            git fetch --quiet --no-tags --depth=1 "$SOURCE_URL" "+refs/tags/v$version:refs/agent-team/check"
+            commit=$(git rev-parse --verify "refs/agent-team/check^{commit}")
+            files="$files .github/scripts"
+          fi
+          git archive --format=tar -o "$judge.tar" "$commit" $files
+          tar -xf "$judge.tar" -C "$judge"
+          # check-pr.sh reads the map next to its own folder. Without a map on the base branch, only 'Agent: human' passes.
+          if git cat-file -e "$BASE_SHA:.claude/ownership.json" 2>/dev/null; then
+            git show "$BASE_SHA:.claude/ownership.json" > "$judge/.claude/ownership.json"
+          fi
+
+      - name: Compare the plugin folder with its release
+        if: env.IS_SOURCE != 'true'
+        run: sh "$RUNNER_TEMP/agent-team/.github/scripts/check-plugin-release.sh" "$HEAD_SHA" "$SOURCE_URL"
+
+      - name: Check changed files against the agent's paths
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          AGENT_GITHUB_LOGIN: ${{ inputs.agent-github-login }}
+        run: sh "$RUNNER_TEMP/agent-team/.claude/checks/check-pr.sh" "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Validate the agents and the ownership map
+        if: env.IS_SOURCE != 'true'
+        run: sh .claude/skills/agent-team/scripts/validate.sh .
