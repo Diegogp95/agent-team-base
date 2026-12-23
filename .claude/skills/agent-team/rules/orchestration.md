@@ -47,10 +47,12 @@ These steps are for projects hosted on GitHub, where `agent-team:github` handles
 
 Run one writing task at a time in a working copy. Parallel writers need separate worktrees.
 
-## Stack tasks
+## Dependent tasks
 
-- A task that depends on one whose pull request is not merged yet can be stacked on it, following the stacked pull request rules in the project's pull request policy, `docs/policies/pull-requests.md`.
-- A stack is done only when every pull request in it is in the default branch. Ask `agent-team:github` to retarget each pull request to the default branch after the one below it merges, never to merge it into the branch below.
+Every pull request targets the default branch, as the [pull request policy's base branch rule](../../../../docs/policies/pull-requests.md#base-branch) says. Never ask for a pull request based on another branch.
+
+- A task that depends on work whose pull request is not merged yet may continue on a local branch built on top of that work.
+- Its pull request is opened only after that work is in the default branch. First ask `agent-team:github` to update the branch onto the default branch, by rebasing or merging, so that it holds only the task's own commits.
 
 ## Assign
 
