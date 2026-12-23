@@ -1,8 +1,14 @@
 # The people who approve changes in this repository. Owners need write access.
 # The last matching pattern wins.
-/.claude/       @Diegogp95
-/CLAUDE.md      @Diegogp95
-/.github/       @Diegogp95
-/contracts/     @Diegogp95
-/docs/          @Diegogp95
-/src/*/ports/   @Diegogp95
+/.claude/         @Diegogp95
+/CLAUDE.md        @Diegogp95
+/CHANGELOG.md     @Diegogp95
+/README.md        @Diegogp95
+/LICENSE          @Diegogp95
+/agent-team.json  @Diegogp95
+/.gitignore       @Diegogp95
+/.gitattributes   @Diegogp95
+/.github/         @Diegogp95
+/contracts/       @Diegogp95
+/docs/            @Diegogp95
+/src/*/ports/     @Diegogp95
