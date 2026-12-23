@@ -1,6 +1,6 @@
 # Changelog
 
-Versions of the base. Each version also needs a migration note for projects created from an earlier one.
+Versions of the base. Each version is released as the git tag `v<version>` of this repository, and needs a migration note for projects on an earlier one.
 
 ## 0.1.0
 
@@ -20,4 +20,11 @@ Versions of the base. Each version also needs a migration note for projects crea
 - Reports design (#35): the `agent-team:create-reports` decks use a navy and blue theme, a cover with the state badge, and content slides with a footer and slide numbers. Outlines take the slide types `kpis`, `status`, `table`, `chart`, `timeline`, `two-column` and `bullets`, and older outlines still build; overflow rules split long content across slides. Markdown reports lead with the state and the key numbers and use tables. The skill adds a visual review step that exports the slides to PNG with PowerPoint.
 - Reports fixes from the first run (#35): outlines are kept in `docs/reports/`; history comes from `origin/<default branch>`, never the local branch; a decision's status is inferred when its file does not state one, and the report says so; a pull request counts as progress when its merge commit is in the default branch, whatever branch it was merged into; pull requests opened after the data was gathered are listed as such.
 - Pull requests always target `main`: the pull request policy's "Base branch" section replaces the stacked pull request rule. In the plugin (#35), the orchestration method's "Stack tasks" section becomes "Dependent tasks", and `agent-team:open-pull-request` refuses any base other than the default branch.
+- Reusable pull request check (#12): projects call `.github/workflows/ownership.yml` at a release tag, passing `agent-github-login`. It takes `check-pr.sh` and the plugin's scripts from the release named in `agent-team.json` on the base branch and the ownership map from the base branch, compares the git tree hash of the project's `.claude/skills/agent-team/` with the release named in `baseVersion` (`.github/scripts/check-plugin-release.sh`), checks the changed files and runs the plugin's validator. In this repository, the source, it skips the hash comparison and the validator; `checks.yml` runs it as the `agent-team` job next to the required `ownership` job.
+- Releases: a release is the git tag `v<version>` on `main`, on the commit where `baseVersion` in `agent-team.json` and the plugin's `version` match. Tags are never moved. A project updates with one pull request that replaces the plugin folder and sets `baseVersion`.
+- Architecture overview (#12): `docs/architecture/README.md` describes the components, what calls what, what is distributed, how a session loads the team and the pull request check in a project. The README explains how to add the team to an existing project and update it, instead of describing a template.
+- Living specification (decision 0005, #27): in the common method it is `docs/architecture/architecture.md`, owned by `agent-team:architecture`, separate from the overview, with the summary of the work and the decisions but no task status. This repository also keeps a Claude Doc as its own choice.
+- Pull request policy: a change to the ownership map goes in its own pull request, merged before the work that needs it, because the check judges with the map on `main`.
+- Workflows: `actions/checkout@v7`, and every job has `timeout-minutes`.
+- `CODEOWNERS` covers the root files: `CHANGELOG.md`, `README.md`, `LICENSE`, `agent-team.json`, `.gitignore` and `.gitattributes`.
 - Migration: none, first version.
