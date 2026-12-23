@@ -56,7 +56,7 @@ Read `agent-team.json` at the project root:
 2. Create a new temporary directory outside the repository and save each output there as JSON. Pass `-R <owner>/<repo>`, the name from step 1, to every command: the outputs go to a folder outside the repository, where `gh` cannot tell which repository you mean.
 
    ```sh
-   gh pr list -R <owner>/<repo> --state all --limit 100 --json number,title,state,isDraft,baseRefName,headRefName,createdAt,mergedAt,closedAt,url > prs.json
+   gh pr list -R <owner>/<repo> --state all --limit 100 --json number,title,state,isDraft,baseRefName,headRefName,createdAt,mergedAt,closedAt,mergeCommit,url > prs.json
    gh issue list -R <owner>/<repo> --state all --limit 200 --json number,title,state,labels,createdAt,closedAt,url > issues.json
    gh run list -R <owner>/<repo> --branch <default branch> --limit 20 --json workflowName,conclusion,status,headSha,createdAt,url > default-branch-runs.json
    gh pr checks <number> -R <owner>/<repo> --json name,state,bucket,link > checks-<number>.json   # once for each open pull request
@@ -75,11 +75,27 @@ Report the repository name, the default branch, the directory path, the number o
 
 - The files from [Gather](#gather), or the task list the person gave.
 - `CHANGELOG.md`: the newest version and its migration note.
-- `docs/architecture/decisions/`: each decision's title and status.
-- `git log --oneline` on the default branch since the previous report in `docs/reports/`, or the whole history for the first report.
+- `docs/architecture/decisions/`: each decision's title and status, as [Decision status](#decision-status) says.
+- The history of the remote default branch: run `git fetch origin <default branch>`, then `git log --oneline origin/<default branch>` since the previous report in `docs/reports/`, or the whole history for the first report. Never use the local default branch: it may be behind. If the fetch fails, say so and name the commit `origin/<default branch>` points to.
 - The previous report of the same layer, to say what changed since then.
 
 Every claim links its source: `#<number>` for pull requests and issues, a relative link for files. If a source is missing or a command failed, say so in the report instead of guessing.
+
+### Decision status
+
+Decision files may have no status field. When a file states its status, use it. Otherwise infer it, and say in the report that it was inferred:
+
+- **Superseded** when the decision, or a later one, says it is superseded or replaced, naming the decision that replaces it.
+- **Carried out** when a note says the decision was carried out, done or applied, with the pull request or issue it names.
+- **Accepted** otherwise.
+
+### Progress or pending
+
+Decide each pull request from git, not from its base branch:
+
+- **Progress:** it is merged and its merge commit is an ancestor of `origin/<default branch>`, whatever branch it was merged into. Check with `git merge-base --is-ancestor <merge commit> origin/<default branch>`; exit code 0 means it is in. The merge commit is `mergeCommit.oid` in `prs.json`; for data gathered without that field, look for it with `git log --merges --oneline origin/<default branch> --grep "#<number> "`, and treat a pull request with no merge commit found as pending.
+- **Pending:** it is open, or it is merged but its merge commit is not in `origin/<default branch>`. For the second, add the note "merged into `<branch>`, not in `<default branch>`".
+- **Opened after the data was gathered:** a pull request you know of, from the git history or the person, that is not in `prs.json`. List it under pending as "opened after the data was gathered", without checks, and do not guess its state.
 
 ### Stable or not
 
@@ -96,8 +112,8 @@ If a point fails, the state is **not stable**, with each failing point and its l
 Both layers have these sections, in this order:
 
 1. **Summary:** three to five lines, including the state: stable, not stable or unknown.
-2. **Progress:** what was merged into the default branch and which tasks closed since the previous report. Only work in the default branch counts.
-3. **Pending:** open tasks and open pull requests with their checks, or "no checks", stacks included. A pull request merged into a branch other than the default branch is pending, not progress: list it here with the note "merged into `<branch>`, not in `<default branch>`".
+2. **Progress:** the pull requests that count as progress under [Progress or pending](#progress-or-pending) and the tasks closed since the previous report. Only work in `origin/<default branch>` counts.
+3. **Pending:** open tasks, and the pull requests that are pending under [Progress or pending](#progress-or-pending) with their checks, or "no checks", or "opened after the data was gathered".
 4. **Stability:** the result of [Stable or not](#stable-or-not).
 5. **New version:** the steps to adopt the newest version and its migration notes. A version without a migration note is a finding, not a blank.
 
@@ -107,8 +123,8 @@ The technical report adds **Decisions** (each decision with its status) and **Ri
 
 In `docs/reports/`, a shared path in `.claude/ownership.json` that `.gitignore` excludes, with today's date:
 
-- `<YYYY-MM-DD>-technical.md` and `<YYYY-MM-DD>-technical.pptx`
-- `<YYYY-MM-DD>-product.md` and `<YYYY-MM-DD>-product.pptx`
+- `<YYYY-MM-DD>-technical.md` and `<YYYY-MM-DD>-technical.pptx`, built from `<YYYY-MM-DD>-technical.outline.json`
+- `<YYYY-MM-DD>-product.md` and `<YYYY-MM-DD>-product.pptx`, built from `<YYYY-MM-DD>-product.outline.json`
 
 If files with that date exist, add `-2`, `-3` and so on. Never overwrite an earlier report.
 
@@ -119,7 +135,7 @@ Write the Markdown files with your edit tools. Then build each deck:
    - macOS: `brew install node`.
    - Linux: the distribution's `nodejs` and `npm` packages, or the LTS installer from <https://nodejs.org>.
 2. **Library.** Install [pptxgenjs](https://gitbrent.github.io/PptxGenJS/) once into a temporary directory outside the repository, never into the project: `npm install --no-save --no-package-lock --prefix <temp dir> pptxgenjs@3`. It needs network access. Nothing is added to the repository.
-3. **Outline.** For each report, write a JSON outline to the temporary directory, with one slide per section and up to six short bullets per slide:
+3. **Outline.** For each report, write a JSON outline with your edit tools to `docs/reports/<name>.outline.json`, next to its deck: the write guard refuses paths outside the repository, so it cannot go to a temporary directory. It is git-ignored like the reports and may stay there. Use one slide per section and up to six short bullets per slide:
 
    ```json
    {
@@ -135,14 +151,14 @@ Write the Markdown files with your edit tools. Then build each deck:
 4. **Build.** Run the plugin's generator with `NODE_PATH` pointing at the library:
 
    ```sh
-   NODE_PATH="<temp dir>/node_modules" node .claude/skills/agent-team/skills/create-reports/scripts/make-deck.cjs <outline.json> docs/reports/<name>.pptx
+   NODE_PATH="<temp dir>/node_modules" node .claude/skills/agent-team/skills/create-reports/scripts/make-deck.cjs docs/reports/<name>.outline.json docs/reports/<name>.pptx
    ```
 
-   In PowerShell: `$env:NODE_PATH = "<temp dir>\node_modules"; try { node .claude/skills/agent-team/skills/create-reports/scripts/make-deck.cjs <outline.json> docs/reports/<name>.pptx } finally { Remove-Item Env:NODE_PATH }`.
+   In PowerShell: `$env:NODE_PATH = "<temp dir>\node_modules"; try { node .claude/skills/agent-team/skills/create-reports/scripts/make-deck.cjs docs/reports/<name>.outline.json docs/reports/<name>.pptx } finally { Remove-Item Env:NODE_PATH }`.
 
    The generator writes only the deck it is given, inside the shared `docs/reports/`. Never use it, or any shell command, to write a path your edit tools would refuse.
 
-Leave the four files uncommitted: `git status` does not show them, and that is expected.
+Leave the reports, decks and outlines uncommitted: `git status` does not show them, and that is expected.
 
 ## Report
 
