@@ -19,6 +19,7 @@
 - Give an agent every step it can do in one assignment, such as push, open the pull request and wait for checks, instead of one assignment per step.
 - If a port must change, do that first and on its own: the specialist proposes it, `agent-team:architecture` reviews it and a person approves it.
 - If a path has no owner, assign it through `agent-team:agent-manager` before the work starts.
+- A task that depends on one whose pull request is not merged yet can be stacked on it, following the [stacked pull request rules](pull-requests.md#stacked-pull-requests).
 
 ## Run a task
 
@@ -28,6 +29,8 @@
 4. `agent-team:github` pushes the branch and opens the pull request.
 
 Run one writing task at a time in a working copy. Parallel writers need separate worktrees.
+
+A stack of tasks is done only when every pull request in it is in `main`. Ask `agent-team:github` to retarget each pull request to `main` after the one below it merges, never to merge it into the branch below.
 
 ## Assign
 

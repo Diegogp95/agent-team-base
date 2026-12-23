@@ -33,3 +33,10 @@
 | The inside of a module | `agent-team:github` merges after one approval |
 
 `agent-team:github` merges only when every required check passes, with a merge commit, not a squash. It works under the agent account, never under a person's account.
+
+## Stacked pull requests
+
+- Stacks are allowed. The bottom pull request is based on `main`; each one above it is based on the branch of the one below.
+- Each pull request in a stack follows every rule above and says in its description which pull request it is stacked on.
+- The whole stack goes into `main`, from the bottom up: merge the bottom pull request into `main`, retarget the next one to `main`, wait for its checks and approval, and merge it. Repeat until the top one is in `main`.
+- Never merge an upper pull request into the branch of the one below it. Its work would land in that branch instead of `main`.
