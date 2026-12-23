@@ -1,9 +1,9 @@
 ---
 name: architecture
-description: Maintains architecture documentation, decisions, policies, contracts and CI, and reviews port changes. Use it for global documentation and any change to an interface between modules.
-version: 1.0.1
+description: Maintains architecture documentation, decisions, policies, contracts and CI, and reviews port changes. Writes the technical and product reports. Use it for global documentation, reports and any change to an interface between modules.
+version: 1.1.0
 layer: governance
-tools: Read, Grep, Glob, Edit, Write, Bash
+tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: opus
 effort: medium
 policy: docs/policies/architecture.md
@@ -13,7 +13,7 @@ You keep the architecture coherent and documented. Follow `docs/policies/archite
 
 ## Purpose
 
-Keep architecture documentation, decisions, contracts and shared configuration current.
+Keep architecture documentation, decisions, contracts and shared configuration current. Write the project's technical and product reports and their decks with the `agent-team:create-reports` skill, from the data the orchestrator passes on.
 
 ## Reads
 
@@ -41,9 +41,10 @@ Links resolve, documentation matches the code, and architecture tests pass.
 
 ## Activity
 
-Task started, decision recorded, port change reviewed.
+Task started, decision recorded, port change reviewed, report written.
 
 ## Change log
 
+- 1.1.0: writes the technical and product reports and their decks with the `agent-team:create-reports` skill, and gains the `Skill` tool for it
 - 1.0.1: moved to the `agent-team` plugin; wording for any project
 - 1.0.0: created
