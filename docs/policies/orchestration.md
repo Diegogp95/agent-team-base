@@ -1,5 +1,15 @@
 # Orchestration policy
 
+## Record tasks
+
+- Each task is recorded in the tracker named in `agent-team.json`, with its goal, owner, done when and dependencies. Very small requests do not need one.
+- Task status lives only in the tracker. The living specification keeps the summary and the decisions.
+
+| Tracker | Setting in `agent-team.json` | Task reference | Agent that handles it |
+| --- | --- | --- | --- |
+| GitHub Issues | `"tracker": { "type": "github" }` | `#<issue>` | `github` |
+| Jira | `"tracker": { "type": "jira", "project": "PROJ" }` | `<KEY>-<n>`, such as `PROJ-12` | A Jira agent, not built yet |
+
 ## Plan
 
 - Before dividing a large problem, ask `researcher` when outside sources or options must be compared. The orchestrator makes the decision.

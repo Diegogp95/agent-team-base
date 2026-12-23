@@ -4,7 +4,7 @@ Each rule lives in one document; everything else links to it. Policies change on
 
 | Policy | Covers | Applies to |
 | --- | --- | --- |
-| [Orchestration](orchestration.md) | Planning, assignment and review | orchestrator, researcher |
+| [Orchestration](orchestration.md) | Task records, planning, assignment and review | orchestrator, researcher |
 | [Pull requests](pull-requests.md) | Branches, commits, reviews and merges | github, and everyone who delivers work |
 | [Architecture](architecture.md) | Documentation, ports, contracts and decisions | architecture |
 | [Agents](agents.md) | Agents, ownership and modules | agent-manager |

@@ -2,14 +2,16 @@
 
 ## Branches and commits
 
-- Branch: `<agent>/<task>-<short-name>`, for example `example/PROJ-12-read-tags`.
+- Branch: `<agent>/<task>-<short-name>`, for example `example/12-read-tags` with GitHub Issues or `example/PROJ-12-read-tags` with Jira. Without a task, leave it out.
 - Commit: one logical change, with an imperative summary of up to 72 characters.
 - No direct pushes to `main` and no force-pushes.
 
 ## Pull requests
 
 - One pull request carries the work of one agent.
-- The description starts with `Agent: <name>@<version>` and `Task: <Jira key>`. People write `Agent: human`.
+- The description starts with `Agent: <name>@<version>` and `Task: <task>`. People write `Agent: human`.
+- `Task:` is the [task's reference](orchestration.md#record-tasks): `#<issue>` with GitHub Issues or `<KEY>-<n>` with Jira. Without a task, write `Task: none` and the reason on the same line.
+- When merging completes a GitHub issue, the description also says `Closes #<issue>`.
 - It says what changes, why and how it was verified.
 - Aim for at most 400 changed lines, not counting generated files. Split larger work or explain why it cannot be split.
 - UI changes include screenshots.
