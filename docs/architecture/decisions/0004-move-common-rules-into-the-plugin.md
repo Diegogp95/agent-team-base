@@ -1,5 +1,7 @@
 # 0004: Move the common rules and the orchestrator's method into the plugin
 
+Carried out under issue #20 in pull request #28, which resolved the open questions below except the living specification (question 7), deferred to issue #27. Kept as it was decided.
+
 ## Context
 
 [Decision 0003](0003-commit-the-plugin-in-each-project.md) put the shared parts of the agent team in the committed plugin at `.claude/skills/agent-team/`: the base agents, the write guard and the validator. The rules those agents follow did not move. They are still in each project:
@@ -51,7 +53,7 @@ These need a decision before or during issue #20. They are not decided here.
 3. **"Write everything in English".** It is in `CLAUDE.md` and in the "Rules for everyone" of [the policies](../../policies/README.md). It may be a preference of this repository rather than a common rule.
 4. **"Follow the policies in `docs/policies/`".** If part of the policies lives in the plugin, this rule must name both places, or the project's policies must link to the plugin's.
 5. **"Rules for everyone" in [the policies](../../policies/README.md).** Ownership, "only the orchestrator assigns work" and "no credentials" look generic. The list of changes that need a person's approval may depend on the project.
-6. **"Run a task" in [orchestration.md](../../policies/orchestration.md).** It assumes `agent-team:github` creates branches and opens pull requests. That holds for projects hosted on GitHub, not for every project.
+6. **"Run a task" in `docs/policies/orchestration.md`.** It assumes `agent-team:github` creates branches and opens pull requests. That holds for projects hosted on GitHub, not for every project.
 7. **The living specification.** The orchestrator keeps one through the Claude Docs connector. It is unclear whether that is part of the generic method or a choice of this project, and its connector tools are in the orchestrator's frontmatter, which stays in the project.
 8. **The researcher guidance.** The orchestrator's Autonomy section says when to ask `agent-team:researcher`. Both agents are generic, so this likely moves, but it is written in the project's orchestrator file.
 9. **The other policies.** `pull-requests.md` and `agents.md` are followed by base agents and are largely generic too, such as the branch name format, the description header and agent versioning. This decision covers only `orchestration.md` and `CLAUDE.md`.
