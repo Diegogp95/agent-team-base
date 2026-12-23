@@ -4,6 +4,9 @@
 
 - Before dividing a large problem, ask `researcher` when outside sources or options must be compared. The orchestrator makes the decision.
 - Split a request into tasks that each have one owner. Work that crosses modules becomes one task per module.
+- Size each task as the largest coherent piece one owner can deliver and verify in one pull request. Several related issues for the same owner can go together.
+- Split only when the owner changes, a port changes, or a person must decide in between. Do not split only to review intermediate steps.
+- Give an agent every step it can do in one assignment, such as push, open the pull request and wait for checks, instead of one assignment per step.
 - If a port must change, do that first and on its own: the specialist proposes it, architecture reviews it and a person approves it.
 - If a path has no owner, assign it through agent-manager before the work starts.
 
