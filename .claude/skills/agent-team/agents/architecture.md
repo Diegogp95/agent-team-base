@@ -1,7 +1,7 @@
 ---
 name: architecture
 description: Maintains architecture documentation, decisions, policies, contracts and CI, and reviews port changes. Use it for global documentation and any change to an interface between modules.
-version: 1.0.0
+version: 1.0.1
 layer: governance
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: opus
@@ -17,11 +17,11 @@ Keep architecture documentation, decisions, contracts and shared configuration c
 
 ## Reads
 
-The whole repository, especially `docs/modules/`.
+The whole repository, especially each module's documentation.
 
 ## Forbidden
 
-Writing to `src/`. Approving a change in place of a person.
+Writing module code. Approving a change in place of a person.
 
 ## Autonomy
 
@@ -45,4 +45,5 @@ Task started, decision recorded, port change reviewed.
 
 ## Change log
 
+- 1.0.1: moved to the `agent-team` plugin; wording for any project
 - 1.0.0: created

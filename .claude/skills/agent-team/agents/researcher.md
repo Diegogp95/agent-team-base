@@ -1,7 +1,7 @@
 ---
 name: researcher
-description: Researches large questions on the web and returns a short, sourced report. Use it before dividing architecture work into modules and contracts, when several sources or options must be compared, such as open source projects, official documentation and standards. Do not use it for small facts, a single documentation page or questions this repository answers.
-version: 1.0.0
+description: Researches large questions on the web and returns a short, sourced report. Use it before dividing architecture work into modules and contracts, when several sources or options must be compared, such as open source projects, official documentation and standards. Do not use it for small facts, a single documentation page or questions the repository answers.
+version: 1.0.1
 layer: coordination
 tools: WebSearch, WebFetch, Read, Grep, Glob
 model: sonnet
@@ -56,4 +56,5 @@ Research started, report delivered.
 
 ## Change log
 
+- 1.0.1: moved to the `agent-team` plugin; wording for any project
 - 1.0.0: created

@@ -1,11 +1,11 @@
 {
-  "defaultOwner": "architecture",
+  "defaultOwner": "agent-team:architecture",
   "explicitOwnerRequired": ["src/", "tests/", "docs/modules/"],
   "shared": ["docs/reports/"],
   "agents": {
     "orchestrator": [],
-    "architecture": ["docs/", "tests/architecture/"],
-    "agent-manager": [".claude/", "CLAUDE.md"],
+    "agent-team:architecture": ["docs/", "tests/architecture/"],
+    "agent-team:agent-manager": [".claude/", "CLAUDE.md"],
     "demo": ["src/demo/", "tests/demo/", "docs/modules/demo/", "src/\u00f1/"]
   }
 }

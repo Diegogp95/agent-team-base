@@ -1,16 +1,24 @@
-# Runs the shared guard cases on guard-write.ps1. Windows version of tests.sh.
-# The pull request check runs only on GitHub, on Linux, so tests.sh covers it.
+# Runs the shared guard cases on the plugin's guard-write.ps1, and tests the plugin's validate.ps1. Windows version of tests.sh.
+# The pull request check runs only on GitHub, on Linux, and the hook command runs in Git Bash, so tests.sh covers them.
+# These tests are not distributed with the plugin.
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding $false
+$plugin = Join-Path $PSScriptRoot '..\skills\agent-team'
 $root = Join-Path ([IO.Path]::GetTempPath()) "agent-team-$([guid]::NewGuid().ToString('N'))"
 $link = Join-Path $root 'src\demo\link'
 $failed = 0
 try {
-    New-Item -ItemType Directory -Force (Join-Path $root '.claude\checks'), (Join-Path $root 'src\demo'), (Join-Path $root 'docs') | Out-Null
-    Copy-Item (Join-Path $PSScriptRoot '*') (Join-Path $root '.claude\checks')
+    $wt = Join-Path $root '.claude\worktrees\wt'
+    $noMap = Join-Path $root '.claude\worktrees\nomap'
+    New-Item -ItemType Directory -Force (Join-Path $root '.git'), (Join-Path $root '.claude\skills'), (Join-Path $root 'src\demo'),
+        (Join-Path $root 'docs'), (Join-Path $wt '.claude'), (Join-Path $wt 'src\demo'), $noMap | Out-Null
+    Copy-Item -Recurse $plugin (Join-Path $root '.claude\skills\agent-team')
     Copy-Item (Join-Path $PSScriptRoot 'test-ownership.json') (Join-Path $root '.claude\ownership.json')
+    Copy-Item (Join-Path $PSScriptRoot 'test-worktree-ownership.json') (Join-Path $wt '.claude\ownership.json')
+    [IO.File]::WriteAllText((Join-Path $wt '.git'), "gitdir: /nowhere`n")
+    [IO.File]::WriteAllText((Join-Path $noMap '.git'), "gitdir: /nowhere`n")
     New-Item -ItemType Junction -Path $link -Value (Join-Path $root 'docs') | Out-Null
-    $guard = Join-Path $root '.claude\checks\guard-write.ps1'
+    $guard = Join-Path $root '.claude\skills\agent-team\scripts\guard-write.ps1'
 
     foreach ($line in [IO.File]::ReadAllLines((Join-Path $PSScriptRoot 'guard-cases.tsv'), $utf8)) {
         if (-not $line -or $line.StartsWith('#')) { continue }
@@ -31,6 +39,51 @@ try {
         if ($process.ExitCode -eq [int]$expected) { Write-Host "ok    guard: $name" }
         else { Write-Host "FAIL  guard: $name (expected $expected, got $($process.ExitCode))"; $failed++ }
     }
+
+    # The plugin's validator, on fresh copies of the project in validate-fixture.
+    $fixture = Join-Path $PSScriptRoot 'validate-fixture'
+    function New-Project([int]$Number) {
+        $p = Join-Path $root "validate$Number"
+        $pluginCopy = Join-Path $p '.claude\skills\agent-team'
+        New-Item -ItemType Directory -Force (Join-Path $p '.claude\agents'), (Join-Path $p '.claude\skills'), (Join-Path $p 'docs'), (Join-Path $p 'src\demo') | Out-Null
+        Copy-Item -Recurse $plugin $pluginCopy
+        $agents = Join-Path $pluginCopy 'agents'
+        if (Test-Path -LiteralPath $agents) { Remove-Item -LiteralPath $agents -Recurse -Force }
+        New-Item -ItemType Directory $agents | Out-Null
+        Copy-Item (Join-Path $fixture 'plugin-agents\*.md') $agents
+        Copy-Item (Join-Path $fixture 'agents\*.md') (Join-Path $p '.claude\agents')
+        Copy-Item (Join-Path $fixture 'ownership.json'), (Join-Path $fixture 'settings.json') (Join-Path $p '.claude')
+        Copy-Item (Join-Path $fixture 'policy.md') (Join-Path $p 'docs')
+        [IO.File]::WriteAllText((Join-Path $p 'src\demo\a.txt'), "x`n")
+        $ErrorActionPreference = 'Continue'  # Windows PowerShell turns native error output into errors.
+        git -C $p -c init.defaultBranch=main init -q 2>&1 | Out-Null
+        if ($LASTEXITCODE) { throw 'git init failed.' }
+        $p
+    }
+    function Edit-Text([string]$File, [string]$Old, [string]$New) {
+        [IO.File]::WriteAllText($File, [IO.File]::ReadAllText($File, $utf8).Replace($Old, $New), $utf8)
+    }
+    function Test-Validate([string]$Name, [int]$Expected, [string]$Project, [string]$From) {
+        $ErrorActionPreference = 'Continue'  # Windows PowerShell turns native error output into errors.
+        $validator = Join-Path $Project '.claude\skills\agent-team\scripts\validate.ps1'
+        if ($From) {
+            Push-Location -LiteralPath $From
+            try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $validator 2>&1 | Out-Null } finally { Pop-Location }
+        } else { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $validator $Project 2>&1 | Out-Null }
+        if ($LASTEXITCODE -eq $Expected) { Write-Host "ok    validate: $Name" }
+        else { Write-Host "FAIL  validate: $Name (expected $Expected, got $LASTEXITCODE)"; $script:failed++ }
+    }
+    $p = New-Project 1; Test-Validate 'valid project' 0 $p
+    $p = New-Project 2; Test-Validate 'run from a subfolder' 0 $p (Join-Path $p 'src\demo')
+    $p = New-Project 3
+    Edit-Text (Join-Path $p '.claude\ownership.json') 'agent-team:base' 'base'
+    Edit-Text (Join-Path $p '.claude\agents\orchestrator.md') 'agent-team:base' 'base'
+    Test-Validate 'plugin agent without its prefix' 1 $p
+    $p = New-Project 4; Edit-Text (Join-Path $p '.claude\agents\orchestrator.md') 'agent-team:base, ' ''; Test-Validate 'agent missing from the orchestrator' 1 $p
+    $p = New-Project 5; Copy-Item (Join-Path $fixture 'plugin-agents\base.md') (Join-Path $p '.claude\skills\agent-team\agents\other.md'); Test-Validate 'agent file without a map entry' 1 $p
+    $p = New-Project 6; Edit-Text (Join-Path $p '.claude\settings.json') '"orchestrator"' '"orchestrator", "hooks": "guard-write.sh"'; Test-Validate 'guard also in the settings' 1 $p
+    $p = New-Project 7; Remove-Item -LiteralPath (Join-Path $p '.claude\skills\agent-team\hooks\hooks.json'); Test-Validate 'plugin without the guard hook' 1 $p
+    $p = New-Project 8; [IO.File]::WriteAllText((Join-Path $p 'src\a.txt'), "x`n"); Test-Validate 'file without an owner' 1 $p
 }
 finally {
     # Remove the junction first, so that its target is never followed.

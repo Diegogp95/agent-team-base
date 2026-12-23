@@ -1,13 +1,13 @@
 {
-  "defaultOwner": "architecture",
+  "defaultOwner": "agent-team:architecture",
   "explicitOwnerRequired": ["src/", "tests/", "docs/modules/"],
   "shared": ["docs/reports/"],
   "agents": {
     "orchestrator": [],
-    "github": [],
-    "researcher": [],
-    "architecture": ["docs/", "contracts/", "tests/architecture/", ".github/"],
-    "agent-manager": [".claude/", "CLAUDE.md", "plugins/", ".claude-plugin/"],
+    "agent-team:github": [],
+    "agent-team:researcher": [],
+    "agent-team:architecture": ["docs/", "contracts/", "tests/architecture/", ".github/"],
+    "agent-team:agent-manager": [".claude/", "CLAUDE.md"],
     "example": ["src/example/", "tests/example/", "docs/modules/example/"]
   }
 }

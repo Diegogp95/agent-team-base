@@ -1,6 +1,12 @@
 # Ownership rules for Windows PowerShell 5.1. ownership.awk is the Linux and macOS version; keep both equal.
 function Read-Utf8([string]$Path) { [IO.File]::ReadAllText($Path, (New-Object Text.UTF8Encoding $false)) }
 
+# True when the folder holds a .git folder (repository) or a .git file (worktree).
+function Test-GitEntry([string]$Folder) {
+    $git = Join-Path $Folder '.git'
+    [IO.Directory]::Exists($git) -or [IO.File]::Exists($git)
+}
+
 function Read-OwnershipMap([string]$Root) {
     $map = Read-Utf8 (Join-Path $Root '.claude\ownership.json') | ConvertFrom-Json
     if (-not $map.defaultOwner -or -not $map.agents) { throw 'The ownership map cannot be read.' }
