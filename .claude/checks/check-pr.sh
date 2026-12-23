@@ -16,14 +16,19 @@ declared=$(printf '%s\n' "$PR_BODY" | tr -d '\r' |
     fail "The description needs exactly one line 'Agent: <name>@<version>' or 'Agent: human'."
 agent=$(printf '%s\n' "$declared" | sed -e 's/^Agent:[[:blank:]]*//' -e 's/@.*//' -e 's/[[:blank:]]*$//')
 
+[ -n "$AGENT_GITHUB_LOGIN" ] || fail "Set the repository variable AGENT_GITHUB_LOGIN to the GitHub agent's login."
+# GitHub logins are not case sensitive.
+by_agent_account=no
+[ "$(printf %s "$PR_AUTHOR" | tr '[:upper:]' '[:lower:]')" != "$(printf %s "$AGENT_GITHUB_LOGIN" | tr '[:upper:]' '[:lower:]')" ] ||
+    by_agent_account=yes
+
 if [ "$agent" = human ]; then
-    [ -n "$AGENT_GITHUB_LOGIN" ] || fail "Set the repository variable AGENT_GITHUB_LOGIN to accept 'Agent: human'."
-    # GitHub logins are not case sensitive.
-    [ "$(printf %s "$PR_AUTHOR" | tr '[:upper:]' '[:lower:]')" != "$(printf %s "$AGENT_GITHUB_LOGIN" | tr '[:upper:]' '[:lower:]')" ] ||
-        fail "The GitHub agent's account cannot declare 'Agent: human'."
+    [ "$by_agent_account" = no ] || fail "The GitHub agent's account cannot declare 'Agent: human'."
     echo 'Pull request made by a person: CODEOWNERS applies.'
     exit 0
 fi
+[ "$by_agent_account" = yes ] ||
+    fail "Only the GitHub agent's account '$AGENT_GITHUB_LOGIN' can open a pull request that declares an agent; '$PR_AUTHOR' opened this one. A person writes 'Agent: human'."
 
 list=$(mktemp) || exit 1
 trap 'rm -f "$list"' EXIT

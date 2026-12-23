@@ -101,6 +101,10 @@ pr 'two agents' 1 own "$(printf 'Agent: demo@1.0.0\nAgent: human')" ana bot
 pr 'person' 0 mixed 'Agent: human' ana bot
 pr 'agent account posing as a person' 1 mixed 'Agent: human' Bot bot
 pr 'person without the agent login set' 1 mixed 'Agent: human' ana ''
+pr 'agent declared by the agent account' 0 own 'Agent: demo@1.0.0' bot bot
+pr 'agent declared by the agent account in another case' 0 own 'Agent: demo@1.0.0' Bot bot
+pr 'agent declared by another account' 1 own 'Agent: demo@1.0.0' ana bot
+pr 'agent declared without the agent login set' 1 own 'Agent: demo@1.0.0' bot ''
 pr 'missing branch' 1 nowhere 'Agent: demo@1.0.0' bot bot
 pr 'plugin agent' 0 docs 'Agent: agent-team:architecture@1.0.1' bot bot
 pr 'plugin agent without its prefix' 1 docs 'Agent: architecture@1.0.1' bot bot
