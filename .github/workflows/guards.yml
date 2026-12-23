@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - .claude/checks/**
+      - .claude/skills/agent-team/**
       - .github/workflows/guards.yml
 
 permissions:

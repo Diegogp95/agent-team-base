@@ -15,7 +15,7 @@
 ## Contracts
 
 - `contracts/` holds the API contracts that other repositories consume. Each version is published with a tag or release.
-- A breaking change needs a person's approval and a ticket in each consumer's project.
+- A breaking change needs a person's approval and a task in each consumer's tracker.
 
 ## Documentation
 

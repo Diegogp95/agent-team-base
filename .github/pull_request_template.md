@@ -1,5 +1,5 @@
 Agent: <name>@<version>
-Task: <Jira key>
+Task: <#issue or KEY-n, or none and the reason>
 
 ## What changes and why
 

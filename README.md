@@ -48,3 +48,7 @@ sh .claude/checks/tests.sh
 ```
 
 The base version is in `agent-team.json`; changes are listed in the [changelog](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE).

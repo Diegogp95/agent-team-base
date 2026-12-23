@@ -1,5 +1,7 @@
 # 0002: Distribute the shared parts as a plugin
 
+Superseded by [0003](0003-commit-the-plugin-in-each-project.md). Kept as it was decided.
+
 ## Context
 
 This repository is a complement added to existing projects, not a template to clone. This replaces the earlier plan of copying everything from a template.
