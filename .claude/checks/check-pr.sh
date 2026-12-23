@@ -7,6 +7,7 @@ LC_ALL=C; export LC_ALL
 fail() { printf 'ERROR: %s\n' "$1"; exit 1; }
 [ $# -eq 2 ] || fail 'Usage: check-pr.sh <base> <head>'
 here=$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd -P) || exit 1
+scripts=$here/../skills/agent-team/scripts
 
 declared=$(printf '%s\n' "$PR_BODY" | tr -d '\r' |
     grep -E '^Agent:[[:blank:]]*(human|[a-z0-9-]+@[0-9]+\.[0-9]+\.[0-9]+)[[:blank:]]*$')
@@ -28,5 +29,5 @@ trap 'rm -f "$list"' EXIT
 # --no-renames lists both the old and the new path of a moved file.
 git diff --no-renames --name-only -z "$1...$2" > "$list" || fail 'git diff failed.'
 problems=$(tr '\n\0' '\001\n' < "$list" | MAP="$here/../ownership.json" AGENT="$agent" IGNORE_CASE=0 \
-    awk -f "$here/json.awk" -f "$here/ownership.awk") || fail "${problems:-The ownership check failed.}"
+    awk -f "$scripts/json.awk" -f "$scripts/ownership.awk") || fail "${problems:-The ownership check failed.}"
 echo "All changed files belong to '$agent'."

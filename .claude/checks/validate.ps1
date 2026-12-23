@@ -1,7 +1,7 @@
 # Checks that agents, ownership map, policies and settings agree with each other. Windows version.
 # validate.sh is the Linux and macOS version; keep both equal.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'ownership.ps1')
+. (Join-Path $PSScriptRoot '..\skills\agent-team\scripts\ownership.ps1')
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..')).TrimEnd('\')
 $map = Read-OwnershipMap $root

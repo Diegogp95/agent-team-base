@@ -1,25 +1,47 @@
 #!/bin/sh
-# Tests guard-write.sh with the shared guard cases, and the pull request check. Linux and macOS version.
-# tests.ps1 is the Windows version.
+# Tests the plugin's guard-write.sh with the shared guard cases, the hook command, and the pull request check.
+# Linux and macOS version; tests.ps1 is the Windows version. These tests are not distributed with the plugin.
 here=$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd -P) || exit 1
+plugin=$here/../skills/agent-team
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 root=$(CDPATH='' cd -P -- "$tmp" && pwd -P)/repo
 failed=0
 expect() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1 (expected $2, got $3)"; failed=1; fi; }
 
-mkdir -p "$root/.claude/checks" "$root/src/demo" "$root/docs"
-cp "$here"/* "$root/.claude/checks/"
+mkdir -p "$root/.git" "$root/.claude/checks" "$root/.claude/skills" "$root/src/demo" "$root/docs"
+cp -R "$plugin" "$root/.claude/skills/agent-team"
+cp "$here/check-pr.sh" "$root/.claude/checks/"
 cp "$here/test-ownership.json" "$root/.claude/ownership.json"
+wt=$root/.claude/worktrees/wt
+mkdir -p "$wt/.claude" "$wt/src/demo" "$root/.claude/worktrees/nomap"
+echo 'gitdir: /nowhere' > "$wt/.git"
+echo 'gitdir: /nowhere' > "$root/.claude/worktrees/nomap/.git"
+cp "$here/test-worktree-ownership.json" "$wt/.claude/ownership.json"
+guard=$root/.claude/skills/agent-team/scripts/guard-write.sh
 
 ln -s ../../docs "$root/src/demo/link"
 tab=$(printf '\t')
 while IFS=$tab read -r system expected name json; do
     case $system in all | unix) ;; *) continue ;; esac
-    printf '%s' "$json" | sed "s|@ROOT@|$root|g" | sh "$root/.claude/checks/guard-write.sh" 2>/dev/null
+    printf '%s' "$json" | sed "s|@ROOT@|$root|g" | sh "$guard" 2>/dev/null
     expect "guard: $name" "$expected" $?
 done < "$here/guard-cases.tsv"
 rm -rf "$root/src/demo/link"
+
+# The command registered in hooks.json, as Claude Code runs it. On Git Bash it runs the Windows guard.
+printf '%s\n' 'BEGIN { if (!json_file(ARGV[1])) exit 1; print JV["hooks|PreToolUse|1|hooks|1|command"]; exit }' > "$tmp/command.awk"
+command=$(awk -f "$plugin/scripts/json.awk" -f "$tmp/command.awk" "$plugin/hooks/hooks.json")
+native=$root; if command -v cygpath > /dev/null 2>&1; then native=$(cygpath -m "$root"); fi
+hook() { # name, expected code, plugin folder, file path
+    printf '{"cwd":"%s","agent_type":"demo","tool_input":{"file_path":"%s"}}' "$native" "$4" |
+        CLAUDE_PLUGIN_ROOT=$3 sh -c "$command" > /dev/null 2>&1
+    expect "hook: $1" "$2" $?
+}
+hook 'own module' 0 "$root/.claude/skills/agent-team" src/demo/a.cs
+hook 'path of another agent' 2 "$root/.claude/skills/agent-team" docs/a.md
+hook 'missing guard script' 2 "$tmp/missing" src/demo/a.cs
+rm -rf "$root/.git" "$root/.claude/worktrees"
 
 run_git() { git -C "$root" -c user.name=test -c user.email=test@example.invalid -c core.autocrlf=false -c commit.gpgsign=false "$@" > /dev/null 2>&1; }
 branch() { # name, files

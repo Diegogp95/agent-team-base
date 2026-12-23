@@ -1,18 +1,3 @@
 {
-  "agent": "orchestrator",
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Edit|Write|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/checks/guard-write.ps1\" ;; *) sh \"$CLAUDE_PROJECT_DIR/.claude/checks/guard-write.sh\" ;; esac || exit 2",
-            "timeout": 30,
-            "onFailure": "block"
-          }
-        ]
-      }
-    ]
-  }
+  "agent": "orchestrator"
 }
