@@ -90,6 +90,10 @@ try {
     Edit-Text (Join-Path $p '.claude\skills\agent-team\agents\base.md') 'docs/policy.md' '.claude/skills/agent-team/rules/orchestration.md'
     Test-Validate 'policy inside the plugin' 0 $p
     $p = New-Project 12; Edit-Text (Join-Path $p '.claude\skills\agent-team\agents\base.md') 'docs/policy.md' 'docs/missing.md'; Test-Validate 'missing policy' 1 $p
+    $skill = '.claude\skills\agent-team\skills\review-result\SKILL.md'
+    $p = New-Project 13; Edit-Text (Join-Path $p $skill) 'name: review-result' 'name: other'; Test-Validate 'skill name that does not match its folder' 1 $p
+    $p = New-Project 14; Edit-Text (Join-Path $p $skill) 'description: ' 'summary: '; Test-Validate 'skill without a description' 1 $p
+    $p = New-Project 15; New-Item -ItemType Directory (Join-Path $p '.claude\skills\agent-team\skills\empty') | Out-Null; Test-Validate 'skill folder without SKILL.md' 1 $p
 
     # The script that adds the common rules at session and subagent start.
     $rulesScript = Join-Path $root '.claude\skills\agent-team\scripts\session-rules.ps1'

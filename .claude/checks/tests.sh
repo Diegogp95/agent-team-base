@@ -8,6 +8,7 @@ tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 root=$(CDPATH='' cd -P -- "$tmp" && pwd -P)/repo
 failed=0
+skipped=0
 expect() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1 (expected $2, got $3)"; failed=1; fi; }
 
 mkdir -p "$root/.git" "$root/.claude/checks" "$root/.claude/skills" "$root/src/demo" "$root/docs"
@@ -21,10 +22,24 @@ echo 'gitdir: /nowhere' > "$root/.claude/worktrees/nomap/.git"
 cp "$here/test-worktree-ownership.json" "$wt/.claude/ownership.json"
 guard=$root/.claude/skills/agent-team/scripts/guard-write.sh
 
-ln -s ../../docs "$root/src/demo/link"
+# Git Bash makes a real link only with Windows developer mode or administrator rights; otherwise ln copies or fails.
+# There, and only there, the cases that need the link are skipped. Anywhere else a missing link is a failure.
+links=yes
+MSYS=winsymlinks:nativestrict ln -s ../../docs "$root/src/demo/link" 2>/dev/null
+if [ ! -L "$root/src/demo/link" ]; then
+    rm -rf "$root/src/demo/link"
+    case $(uname -s) in
+        MINGW* | MSYS* | CYGWIN*) links=no ;;
+        *) expect 'guard: create a symbolic link for the link cases' 0 1 ;;
+    esac
+fi
 tab=$(printf '\t')
 while IFS=$tab read -r system expected name json; do
     case $system in all | unix) ;; *) continue ;; esac
+    case $links$json in no*src/demo/link/*)
+        echo "skip  guard: $name (this shell cannot create symbolic links; it runs on Linux and macOS)"
+        skipped=$((skipped + 1)); continue ;;
+    esac
     printf '%s' "$json" | sed "s|@ROOT@|$root|g" | sh "$guard" 2>/dev/null
     expect "guard: $name" "$expected" $?
 done < "$here/guard-cases.tsv"
@@ -100,6 +115,10 @@ project 10; rm "$p/.claude/skills/agent-team/rules/common.md"; validate 'plugin 
 project 11; replace "$p/.claude/skills/agent-team/agents/base.md" docs/policy.md .claude/skills/agent-team/rules/orchestration.md
 validate 'policy inside the plugin' 0
 project 12; replace "$p/.claude/skills/agent-team/agents/base.md" docs/policy.md docs/missing.md; validate 'missing policy' 1
+skill=.claude/skills/agent-team/skills/review-result
+project 13; replace "$p/$skill/SKILL.md" 'name: review-result' 'name: other'; validate 'skill name that does not match its folder' 1
+project 14; replace "$p/$skill/SKILL.md" 'description: ' 'summary: '; validate 'skill without a description' 1
+project 15; mkdir "$p/.claude/skills/agent-team/skills/empty"; validate 'skill folder without SKILL.md' 1
 
 run_git() { git -C "$root" -c user.name=test -c user.email=test@example.invalid -c core.autocrlf=false -c commit.gpgsign=false "$@" > /dev/null 2>&1; }
 branch() { # name, files
@@ -134,5 +153,7 @@ pr 'plugin agent without its prefix' 1 docs 'Agent: architecture@1.0.1' bot bot
 pr 'plugin agent with another prefix' 1 docs 'Agent: other:architecture@1.0.1' bot bot
 pr 'plugin agent with a partial name' 1 docs 'Agent: agent-team:arch@1.0.1' bot bot
 
-if [ $failed -eq 0 ]; then echo 'All tests passed.'; else echo 'Some tests failed.'; fi
-exit $failed
+[ $skipped -eq 0 ] || echo "$skipped skipped."
+if [ $failed -eq 0 ]; then echo 'All tests passed.'; exit 0; fi
+echo 'Some tests failed.'
+exit 1
