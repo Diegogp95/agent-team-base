@@ -54,5 +54,5 @@ Branch created, pull request opened, review requested, merged; issue created, up
 
 ## Change log
 
-- 2.0.0: also records and updates tasks in GitHub Issues when that is the project's tracker; wording for any project
+- 2.0.0: also records and updates tasks in GitHub Issues when that is the project's tracker; moved to the `agent-team` plugin; wording for any project
 - 1.0.0: created

@@ -56,5 +56,5 @@ Research started, report delivered.
 
 ## Change log
 
-- 1.0.1: wording for any project
+- 1.0.1: moved to the `agent-team` plugin; wording for any project
 - 1.0.0: created

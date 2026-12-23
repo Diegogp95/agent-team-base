@@ -88,6 +88,7 @@ branch() { # name, files
 run_git init -b main; run_git add -A; run_git commit -m base
 branch own "src/demo/$(printf '\303\261') a.cs" 'docs/reports/week.md'
 branch mixed 'src/demo/a.cs' 'docs/a.md'
+branch docs 'docs/b.md'
 pr() { # name, expected code, branch, body, author, agent login
     (cd "$root" && PR_BODY=$4 PR_AUTHOR=$5 AGENT_GITHUB_LOGIN=$6 sh .claude/checks/check-pr.sh main "$3" > /dev/null 2>&1)
     expect "pr: $1" "$2" $?
@@ -101,6 +102,10 @@ pr 'person' 0 mixed 'Agent: human' ana bot
 pr 'agent account posing as a person' 1 mixed 'Agent: human' Bot bot
 pr 'person without the agent login set' 1 mixed 'Agent: human' ana ''
 pr 'missing branch' 1 nowhere 'Agent: demo@1.0.0' bot bot
+pr 'plugin agent' 0 docs 'Agent: agent-team:architecture@1.0.1' bot bot
+pr 'plugin agent without its prefix' 1 docs 'Agent: architecture@1.0.1' bot bot
+pr 'plugin agent with another prefix' 1 docs 'Agent: other:architecture@1.0.1' bot bot
+pr 'plugin agent with a partial name' 1 docs 'Agent: agent-team:arch@1.0.1' bot bot
 
 if [ $failed -eq 0 ]; then echo 'All tests passed.'; else echo 'Some tests failed.'; fi
 exit $failed

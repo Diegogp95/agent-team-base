@@ -45,6 +45,6 @@ Agent created, changed or retired; ownership changed.
 
 ## Change log
 
-- 3.0.0: owns `.claude/` and `CLAUDE.md` only, no longer `plugins/` and `.claude-plugin/`; wording for any project
+- 3.0.0: owns `.claude/` and `CLAUDE.md` only, no longer `plugins/` and `.claude-plugin/`; moved to the `agent-team` plugin; wording for any project
 - 2.0.0: owns the plugin folder and the marketplace file
 - 1.0.0: created

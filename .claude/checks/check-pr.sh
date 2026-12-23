@@ -9,8 +9,9 @@ fail() { printf 'ERROR: %s\n' "$1"; exit 1; }
 here=$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd -P) || exit 1
 scripts=$here/../skills/agent-team/scripts
 
+# Plugin agents are declared by their full name, such as agent-team:github; it must match the map exactly.
 declared=$(printf '%s\n' "$PR_BODY" | tr -d '\r' |
-    grep -E '^Agent:[[:blank:]]*(human|[a-z0-9-]+@[0-9]+\.[0-9]+\.[0-9]+)[[:blank:]]*$')
+    grep -E '^Agent:[[:blank:]]*(human|([a-z0-9-]+:)?[a-z0-9-]+@[0-9]+\.[0-9]+\.[0-9]+)[[:blank:]]*$')
 [ "$(printf '%s\n' "$declared" | grep -c .)" -eq 1 ] ||
     fail "The description needs exactly one line 'Agent: <name>@<version>' or 'Agent: human'."
 agent=$(printf '%s\n' "$declared" | sed -e 's/^Agent:[[:blank:]]*//' -e 's/@.*//' -e 's/[[:blank:]]*$//')
