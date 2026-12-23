@@ -12,4 +12,6 @@ Versions of the base. Each version also needs a migration note for projects crea
 - License: MIT.
 - Decision 0004: the common working rules and the orchestrator's method move into the `agent-team` plugin; each project keeps its module specialists, ownership map, tracker setting and project-specific policies. The move itself is done under issue #20.
 - Documentation: policies and the README name the base agents by their plugin names, `agent-team:github`, `agent-team:architecture`, `agent-team:agent-manager` and `agent-team:researcher`, and describe the write guard as the plugin's hook in `.claude/skills/agent-team/hooks/hooks.json`. A session has no guard until the plugin is loaded.
+- `agent-team:github` 2.2.0: before every write to GitHub, it gets the credential of the account in `AGENT_GITHUB_LOGIN` from `gh` for that one command, checks that the login matches and stops otherwise. Which `gh` account is active does not matter, and the token is never shown or saved. Commits stay authored by the person; merges use a merge commit.
+- Pull request check: `check-pr.sh` requires `AGENT_GITHUB_LOGIN`. A pull request that declares an agent fails unless the account in `AGENT_GITHUB_LOGIN` opened it, and that account cannot declare `Agent: human`.
 - Migration: none, first version.
