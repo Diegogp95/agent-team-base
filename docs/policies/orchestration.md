@@ -7,25 +7,25 @@
 
 | Tracker | Setting in `agent-team.json` | Task reference | Agent that handles it |
 | --- | --- | --- | --- |
-| GitHub Issues | `"tracker": { "type": "github" }` | `#<issue>` | `github` |
+| GitHub Issues | `"tracker": { "type": "github" }` | `#<issue>` | `agent-team:github` |
 | Jira | `"tracker": { "type": "jira", "project": "PROJ" }` | `<KEY>-<n>`, such as `PROJ-12` | A Jira agent, not built yet |
 
 ## Plan
 
-- Before dividing a large problem, ask `researcher` when outside sources or options must be compared. The orchestrator makes the decision.
+- Before dividing a large problem, ask `agent-team:researcher` when outside sources or options must be compared. The orchestrator makes the decision.
 - Split a request into tasks that each have one owner. Work that crosses modules becomes one task per module.
 - Size each task as the largest coherent piece one owner can deliver and verify in one pull request. Several related issues for the same owner can go together.
 - Split only when the owner changes, a port changes, or a person must decide in between. Do not split only to review intermediate steps.
 - Give an agent every step it can do in one assignment, such as push, open the pull request and wait for checks, instead of one assignment per step.
-- If a port must change, do that first and on its own: the specialist proposes it, architecture reviews it and a person approves it.
-- If a path has no owner, assign it through agent-manager before the work starts.
+- If a port must change, do that first and on its own: the specialist proposes it, `agent-team:architecture` reviews it and a person approves it.
+- If a path has no owner, assign it through `agent-team:agent-manager` before the work starts.
 
 ## Run a task
 
-1. `github` creates the branch.
+1. `agent-team:github` creates the branch.
 2. The owner does the work on that branch and commits locally.
 3. The orchestrator reviews the result against the task.
-4. `github` pushes the branch and opens the pull request.
+4. `agent-team:github` pushes the branch and opens the pull request.
 
 Run one writing task at a time in a working copy. Parallel writers need separate worktrees.
 
