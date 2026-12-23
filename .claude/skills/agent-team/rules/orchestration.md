@@ -11,6 +11,7 @@ The plugin's skills hold the steps the method repeats, so that assignments name 
 | [`agent-team:record-task`](../skills/record-task/SKILL.md) | The orchestrator, then the tracker's agent | Recording or changing a task |
 | [`agent-team:open-pull-request`](../skills/open-pull-request/SKILL.md) | `agent-team:github` | Pushing a branch, opening its pull request and waiting for checks |
 | [`agent-team:review-result`](../skills/review-result/SKILL.md) | The orchestrator | Reviewing a result against its evidence |
+| [`agent-team:create-reports`](../skills/create-reports/SKILL.md) | `agent-team:github` to gather the data, then `agent-team:architecture` to write | Technical and product reports with their decks |
 
 ## Record tasks
 
