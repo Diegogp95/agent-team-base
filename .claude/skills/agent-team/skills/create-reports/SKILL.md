@@ -30,7 +30,7 @@ The report language is an argument of the skill, as a language tag such as `en` 
 - The person passes it when running the skill, such as `/agent-team:create-reports es`.
 - The orchestrator passes it in the writing assignment as `language: es`.
 
-The language is, in this order: the argument, then `reportLanguage` in `agent-team.json`, then English, `en`. It applies to all the reports' and decks' text: headings, section names, labels such as "stable" or "not stable", slide titles and bullets, and the outline's `language` field. File names, commit messages and everything else stay as the project's rules say.
+The language is, in this order: the argument, then `reportLanguage` in `agent-team.json`, then English, `en`. It applies to all the reports' and decks' text: headings, section names, labels such as "stable", "not stable" or "unknown", slide titles and bullets, and the outline's `language` field. File names, commit messages and everything else stay as the project's rules say.
 
 ## Settings
 
@@ -44,18 +44,28 @@ Read `agent-team.json` at the project root:
 
 ## Gather
 
-`agent-team:github`, after checking that `tracker` in `agent-team.json` is `github`. These commands only read; none of them needs the agent account's credential.
+`agent-team:github`, after checking that `tracker` in `agent-team.json` is `github`. These commands only read; none of them needs the agent account's credential. Gathering needs only `gh`, not Node.js: Node.js is needed only to build the decks under [Write](#write).
 
-Create a new temporary directory outside the repository and save each output there as JSON:
+1. Inside the repository, get its name and its default branch:
 
-```sh
-gh pr list --state all --limit 100 --json number,title,state,isDraft,baseRefName,headRefName,createdAt,mergedAt,closedAt,url > prs.json
-gh issue list --state all --limit 200 --json number,title,state,labels,createdAt,closedAt,url > issues.json
-gh run list --branch <default branch> --limit 20 --json workflowName,conclusion,status,headSha,createdAt,url > default-branch-runs.json
-gh pr checks <number> --json name,state,bucket,link > checks-<number>.json   # once for each open pull request
-```
+   ```sh
+   gh repo view --json nameWithOwner --jq .nameWithOwner
+   gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+   ```
 
-Report the directory path, the number of records in each file and anything that failed. Leave out account names, and never copy tokens.
+2. Create a new temporary directory outside the repository and save each output there as JSON. Pass `-R <owner>/<repo>`, the name from step 1, to every command: the outputs go to a folder outside the repository, where `gh` cannot tell which repository you mean.
+
+   ```sh
+   gh pr list -R <owner>/<repo> --state all --limit 100 --json number,title,state,isDraft,baseRefName,headRefName,createdAt,mergedAt,closedAt,url > prs.json
+   gh issue list -R <owner>/<repo> --state all --limit 200 --json number,title,state,labels,createdAt,closedAt,url > issues.json
+   gh run list -R <owner>/<repo> --branch <default branch> --limit 20 --json workflowName,conclusion,status,headSha,createdAt,url > default-branch-runs.json
+   gh pr checks <number> -R <owner>/<repo> --json name,state,bucket,link > checks-<number>.json   # once for each open pull request
+   ```
+
+3. If `default-branch-runs.json` is empty, because the project's checks run only on pull requests, also save the checks of the last pull request merged into the default branch, the one with the newest `mergedAt` and `baseRefName` equal to the default branch in `prs.json`, as `checks-<number>.json`.
+4. When `gh pr checks` returns nothing for a pull request, or says it has no checks, record that the pull request has no checks; do not treat it as a failed command.
+
+Report the repository name, the default branch, the directory path, the number of records in each file, which pull requests have no checks, which pull request's checks stand in for the default branch runs, and anything that failed. Leave out account names, and never copy tokens.
 
 ## Write
 
@@ -75,19 +85,19 @@ Every claim links its source: `#<number>` for pull requests and issues, a relati
 
 The state is **stable** only when all of these hold:
 
-- the latest run of each workflow on the default branch passed;
+- the latest run of each workflow on the default branch passed or, when the default branch has no workflow runs, every check of the last pull request merged into the default branch passed;
 - no open issue is labeled as a bug or a blocker;
 - the newest version in `CHANGELOG.md` has a migration note.
 
-Otherwise it is **not stable**, with each failing point and its link.
+If a point fails, the state is **not stable**, with each failing point and its link. If no point fails but one cannot be checked, such as when there are no default branch runs and the last merged pull request has no checks, the state is **unknown**, with what is missing. Missing data never makes the state stable.
 
 ### Contents
 
 Both layers have these sections, in this order:
 
-1. **Summary:** three to five lines, including stable or not.
-2. **Progress:** what was merged and which tasks closed since the previous report.
-3. **Pending:** open tasks and open pull requests with their checks, stacks included.
+1. **Summary:** three to five lines, including the state: stable, not stable or unknown.
+2. **Progress:** what was merged into the default branch and which tasks closed since the previous report. Only work in the default branch counts.
+3. **Pending:** open tasks and open pull requests with their checks, or "no checks", stacks included. A pull request merged into a branch other than the default branch is pending, not progress: list it here with the note "merged into `<branch>`, not in `<default branch>`".
 4. **Stability:** the result of [Stable or not](#stable-or-not).
 5. **New version:** the steps to adopt the newest version and its migration notes. A version without a migration note is a finding, not a blank.
 
@@ -138,6 +148,6 @@ Leave the four files uncommitted: `git status` does not show them, and that is e
 
 - The four file paths, or what stopped you.
 - The language used and where it came from: argument, `reportLanguage` or the English default.
-- Stable or not, with the reasons.
+- The state, stable, not stable or unknown, with the reasons.
 - Node.js and npm versions and the paths used, or the install steps you gave.
 - Sources that were missing or commands that failed.
