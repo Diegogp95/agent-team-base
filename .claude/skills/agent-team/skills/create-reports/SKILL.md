@@ -1,0 +1,135 @@
+---
+name: create-reports
+description: Write a technical and a product report, each with a PowerPoint (.pptx) deck, on the project's progress, pending work, stability and the steps and migration notes for a new version. Saved in docs/reports/. agent-team:github gathers the GitHub data with read-only gh commands; agent-team:architecture writes the reports and decks. Decks need Node.js.
+---
+
+# Create reports
+
+Reports show the state of the project to two audiences, from the same facts:
+
+- **Technical:** for the people and agents who work on the project. Pull requests, checks, decisions, risks and exact migration steps.
+- **Product:** for the people who use or decide about the project. Plain language, no hashes, paths or agent names: what is new, what comes next, whether it is safe to use now and what changes for them.
+
+Each report is a Markdown file with a .pptx deck built from it.
+
+## Who runs it
+
+The orchestrator has no shell, so it runs this skill through two agents, one assignment each, as the [orchestration method](../../rules/orchestration.md) says:
+
+1. **Gather:** `agent-team:github`, when the tracker is GitHub Issues. It runs only the read-only `gh` commands under [Gather](#gather) and never writes to GitHub. With another tracker, or none, the orchestrator asks the person for the task list instead.
+2. **Write:** `agent-team:architecture`. It reads the local sources, writes the reports and decks in `docs/reports/` under [Write](#write) and commits them locally.
+3. The orchestrator reviews the result with `agent-team:review-result`, and `agent-team:github` opens the pull request with `agent-team:open-pull-request`.
+
+## Settings
+
+Read `agent-team.json` at the project root:
+
+| Key | Meaning | When unset |
+| --- | --- | --- |
+| `tracker` | Where tasks are, as the [orchestration method](../../rules/orchestration.md#record-tasks) says | Ask the person for the task list |
+| `reportLanguage` | Language of the reports' and decks' text, as a language tag such as `"en"` or `"es"` | English, `"en"` |
+| `baseVersion` | Version of the base the project is on | Leave the version out |
+
+Only the text in the reports follows `reportLanguage`. File names, commit messages and everything else stay as the project's rules say.
+
+## Gather
+
+`agent-team:github`, after checking that `tracker` in `agent-team.json` is `github`. These commands only read; none of them needs the agent account's credential.
+
+Create a new temporary directory outside the repository and save each output there as JSON:
+
+```sh
+gh pr list --state all --limit 100 --json number,title,state,isDraft,baseRefName,headRefName,createdAt,mergedAt,closedAt,url > prs.json
+gh issue list --state all --limit 200 --json number,title,state,labels,createdAt,closedAt,url > issues.json
+gh run list --branch <default branch> --limit 20 --json workflowName,conclusion,status,headSha,createdAt,url > default-branch-runs.json
+gh pr checks <number> --json name,state,bucket,link > checks-<number>.json   # once for each open pull request
+```
+
+Report the directory path, the number of records in each file and anything that failed. Leave out account names, and never copy tokens.
+
+## Write
+
+`agent-team:architecture`.
+
+### Sources
+
+- The files from [Gather](#gather), or the task list the person gave.
+- `CHANGELOG.md`: the newest version and its migration note.
+- `docs/architecture/decisions/`: each decision's title and status.
+- `git log --oneline` on the default branch since the previous report in `docs/reports/`, or the whole history for the first report.
+- The previous report of the same layer, to say what changed since then.
+
+Every claim links its source: `#<number>` for pull requests and issues, a relative link for files. If a source is missing or a command failed, say so in the report instead of guessing.
+
+### Stable or not
+
+The state is **stable** only when all of these hold:
+
+- the latest run of each workflow on the default branch passed;
+- no open issue is labeled as a bug or a blocker;
+- the newest version in `CHANGELOG.md` has a migration note.
+
+Otherwise it is **not stable**, with each failing point and its link.
+
+### Contents
+
+Both layers have these sections, in this order:
+
+1. **Summary:** three to five lines, including stable or not.
+2. **Progress:** what was merged and which tasks closed since the previous report.
+3. **Pending:** open tasks and open pull requests with their checks, stacks included.
+4. **Stability:** the result of [Stable or not](#stable-or-not).
+5. **New version:** the steps to adopt the newest version and its migration notes. A version without a migration note is a finding, not a blank.
+
+The technical report adds **Decisions** (each decision with its status) and **Risks**. The product report says the same things without technical detail.
+
+### Files
+
+In `docs/reports/`, a shared path in `.claude/ownership.json`, with today's date:
+
+- `<YYYY-MM-DD>-technical.md` and `<YYYY-MM-DD>-technical.pptx`
+- `<YYYY-MM-DD>-product.md` and `<YYYY-MM-DD>-product.pptx`
+
+If files with that date exist, add `-2`, `-3` and so on. Never overwrite an earlier report.
+
+Write the Markdown files with your edit tools. Then build each deck:
+
+1. **Runtime.** Run `node --version` and `npm --version`. Node.js 18 or later is needed. If either is missing or older, stop before building any deck and report how to install it, then continue only when the person says it is installed:
+   - Windows: `winget install OpenJS.NodeJS.LTS`, then open a new terminal.
+   - macOS: `brew install node`.
+   - Linux: the distribution's `nodejs` and `npm` packages, or the LTS installer from <https://nodejs.org>.
+2. **Library.** Install [pptxgenjs](https://gitbrent.github.io/PptxGenJS/) once into a temporary directory outside the repository, never into the project: `npm install --no-save --no-package-lock --prefix <temp dir> pptxgenjs@3`. It needs network access. Nothing is added to the repository.
+3. **Outline.** For each report, write a JSON outline to the temporary directory, with one slide per section and up to six short bullets per slide:
+
+   ```json
+   {
+     "title": "Technical report, 2026-01-31",
+     "subtitle": "<project> <version>: stable",
+     "language": "en",
+     "slides": [
+       { "title": "Summary", "bullets": ["..."], "notes": "Optional speaker notes" }
+     ]
+   }
+   ```
+
+4. **Build.** Run the plugin's generator with `NODE_PATH` pointing at the library:
+
+   ```sh
+   NODE_PATH="<temp dir>/node_modules" node .claude/skills/agent-team/skills/create-reports/scripts/make-deck.cjs <outline.json> docs/reports/<name>.pptx
+   ```
+
+   In PowerShell: `$env:NODE_PATH = "<temp dir>\node_modules"; try { node .claude/skills/agent-team/skills/create-reports/scripts/make-deck.cjs <outline.json> docs/reports/<name>.pptx } finally { Remove-Item Env:NODE_PATH }`.
+
+   The generator writes only the deck it is given, inside the shared `docs/reports/`. Never use it, or any shell command, to write a path your edit tools would refuse.
+
+### Commit
+
+Commit the four files locally in one commit, such as `Add technical and product reports for <date>`. If `git status` does not show them because `.gitignore` excludes `docs/reports/`, do not force-add them: report it, so that the orchestrator asks the owner of `.gitignore`.
+
+## Report
+
+- The four file paths, or what stopped you.
+- Stable or not, with the reasons.
+- Node.js and npm versions, or the install steps you gave.
+- Sources that were missing or commands that failed.
+- The commit hash.
