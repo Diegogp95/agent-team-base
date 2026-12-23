@@ -27,9 +27,9 @@ You need from the orchestrator: the branch, the base branch, the agent that did 
    ```
 
    Then, with the same scoped credential, `gh pr create --base <base> --head <branch> --title <summary> --body-file <file>`. The base is the default branch, or the branch of the pull request below for a stacked one.
-6. **Review.** Request a review from each distinct code owner of the paths touched, as the policy says. List the paths with `git diff --name-only <base>...<branch>`. For each path, the last matching pattern in `.github/CODEOWNERS` gives its owners; earlier matches do not count. Request every owner found, once: `gh pr edit <number> --add-reviewer <owner>`, with the scoped credential.
+6. **Review.** Request a review from each distinct code owner of the paths touched, as the policy says. List the paths with `git diff --name-only <base>...<branch>`. For each path, the last matching pattern in `.github/CODEOWNERS` gives its owners; earlier matches do not count. Request every owner found, once: `gh pr edit <number> --add-reviewer <owner>`, with the scoped credential. If a request fails, for example because the owner is the pull request's author, report it and continue.
 7. **Read back.** `gh pr view <number> --json number,url,author,baseRefName,body`. The author must be the account in `AGENT_GITHUB_LOGIN`, without regard to case, and the body must start with the Agent and Task lines.
-8. **Checks.** Poll `gh pr checks <number>` about once a minute until no check is pending, instead of relying on one long `gh pr checks <number> --watch` call. Checks may start again after the review request or an edit to the description; wait for that run too. If a check fails, report it with its log link. Do not change files or rerun checks to make it pass.
+8. **Checks.** Poll `gh pr checks <number>` about once a minute until no check is pending, for up to about 10 minutes, instead of relying on one long `gh pr checks <number> --watch` call. Checks may start again after the review request or an edit to the description; wait for that run too. After about 10 minutes, stop and report the checks still pending. If a check fails, report it with its log link. Do not change files or rerun checks to make it pass.
 
 Never merge or approve here. Merging is a separate request that follows the policy.
 
@@ -38,7 +38,8 @@ Never merge or approve here. Merging is a separate request that follows the poli
 - Pull request number and URL.
 - Author: "the agent account" if it matches, or that it does not match.
 - Base branch, and the pull request below for a stacked one.
-- Each check with its result.
+- Each check with its result, and those still pending.
+- Review requests that failed, and why.
 - Anything that stopped you.
 
-Never name concrete accounts or show tokens in the report, the description or any command output you copy.
+Never name concrete accounts or show tokens in the report, the description or any command output you copy. Do not copy `gh` hints, such as the one about `gh event listen`, into the report.

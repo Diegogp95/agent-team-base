@@ -1,6 +1,7 @@
 ---
 name: create-reports
-description: Write a technical and a product report, each with a PowerPoint (.pptx) deck, on the project's progress, pending work, stability and the steps and migration notes for a new version. Saved in docs/reports/. agent-team:github gathers the GitHub data with read-only gh commands; agent-team:architecture writes the reports and decks. Decks need Node.js.
+description: Write a technical and a product report, each with a PowerPoint (.pptx) deck, on the project's progress, pending work, stability and the steps and migration notes for a new version. Takes the report language as an argument, such as es. Written to docs/reports/, which is not committed. agent-team:github gathers the GitHub data with read-only gh commands; agent-team:architecture writes the reports and decks. Decks need Node.js.
+argument-hint: "[language tag, such as es]"
 ---
 
 # Create reports
@@ -17,8 +18,19 @@ Each report is a Markdown file with a .pptx deck built from it.
 The orchestrator has no shell, so it runs this skill through two agents, one assignment each, as the [orchestration method](../../rules/orchestration.md) says:
 
 1. **Gather:** `agent-team:github`, when the tracker is GitHub Issues. It runs only the read-only `gh` commands under [Gather](#gather) and never writes to GitHub. With another tracker, or none, the orchestrator asks the person for the task list instead.
-2. **Write:** `agent-team:architecture`. It reads the local sources, writes the reports and decks in `docs/reports/` under [Write](#write) and commits them locally.
-3. The orchestrator reviews the result with `agent-team:review-result`, and `agent-team:github` opens the pull request with `agent-team:open-pull-request`.
+2. **Write:** `agent-team:architecture`. It reads the local sources and writes the reports and decks in `docs/reports/` under [Write](#write). It does not commit them.
+3. The orchestrator reviews the result with `agent-team:review-result` and gives the person the file paths.
+
+Reports are not kept in the repository: `docs/reports/` stays in `.gitignore`. Never commit or force-add them, and never ask to change `.gitignore` for them.
+
+## Language
+
+The report language is an argument of the skill, as a language tag such as `en` or `es`:
+
+- The person passes it when running the skill, such as `/agent-team:create-reports es`.
+- The orchestrator passes it in the writing assignment as `language: es`.
+
+The language is, in this order: the argument, then `reportLanguage` in `agent-team.json`, then English, `en`. It applies to all the reports' and decks' text: headings, section names, labels such as "stable" or "not stable", slide titles and bullets, and the outline's `language` field. File names, commit messages and everything else stay as the project's rules say.
 
 ## Settings
 
@@ -27,10 +39,8 @@ Read `agent-team.json` at the project root:
 | Key | Meaning | When unset |
 | --- | --- | --- |
 | `tracker` | Where tasks are, as the [orchestration method](../../rules/orchestration.md#record-tasks) says | Ask the person for the task list |
-| `reportLanguage` | Language of the reports' and decks' text, as a language tag such as `"en"` or `"es"` | English, `"en"` |
+| `reportLanguage` | Default language of the reports, as a language tag such as `"en"` or `"es"`, used when the skill gets no [language argument](#language) | English, `"en"` |
 | `baseVersion` | Version of the base the project is on | Leave the version out |
-
-Only the text in the reports follows `reportLanguage`. File names, commit messages and everything else stay as the project's rules say.
 
 ## Gather
 
@@ -49,7 +59,7 @@ Report the directory path, the number of records in each file and anything that 
 
 ## Write
 
-`agent-team:architecture`.
+`agent-team:architecture`, in the language chosen under [Language](#language).
 
 ### Sources
 
@@ -85,7 +95,7 @@ The technical report adds **Decisions** (each decision with its status) and **Ri
 
 ### Files
 
-In `docs/reports/`, a shared path in `.claude/ownership.json`, with today's date:
+In `docs/reports/`, a shared path in `.claude/ownership.json` that `.gitignore` excludes, with today's date:
 
 - `<YYYY-MM-DD>-technical.md` and `<YYYY-MM-DD>-technical.pptx`
 - `<YYYY-MM-DD>-product.md` and `<YYYY-MM-DD>-product.pptx`
@@ -94,7 +104,7 @@ If files with that date exist, add `-2`, `-3` and so on. Never overwrite an earl
 
 Write the Markdown files with your edit tools. Then build each deck:
 
-1. **Runtime.** Run `node --version` and `npm --version`. Node.js 18 or later is needed. If either is missing or older, stop before building any deck and report how to install it, then continue only when the person says it is installed:
+1. **Runtime.** Run `node --version` and `npm --version`. Node.js 18 or later is needed. On Windows, if `node` is not on `PATH`, try the default location before stopping, because a session started before the install does not see the new `PATH`: `"C:\Program Files\nodejs\node.exe" --version` and `"C:\Program Files\nodejs\npm.cmd" --version`. If they work, use those full paths for `node` and `npm` in the steps below. If neither way works, or the version is older, stop before building any deck and report how to install it, then continue only when the person says it is installed:
    - Windows: `winget install OpenJS.NodeJS.LTS`, then open a new terminal.
    - macOS: `brew install node`.
    - Linux: the distribution's `nodejs` and `npm` packages, or the LTS installer from <https://nodejs.org>.
@@ -105,7 +115,7 @@ Write the Markdown files with your edit tools. Then build each deck:
    {
      "title": "Technical report, 2026-01-31",
      "subtitle": "<project> <version>: stable",
-     "language": "en",
+     "language": "<language tag>",
      "slides": [
        { "title": "Summary", "bullets": ["..."], "notes": "Optional speaker notes" }
      ]
@@ -122,14 +132,12 @@ Write the Markdown files with your edit tools. Then build each deck:
 
    The generator writes only the deck it is given, inside the shared `docs/reports/`. Never use it, or any shell command, to write a path your edit tools would refuse.
 
-### Commit
-
-Commit the four files locally in one commit, such as `Add technical and product reports for <date>`. If `git status` does not show them because `.gitignore` excludes `docs/reports/`, do not force-add them: report it, so that the orchestrator asks the owner of `.gitignore`.
+Leave the four files uncommitted: `git status` does not show them, and that is expected.
 
 ## Report
 
 - The four file paths, or what stopped you.
+- The language used and where it came from: argument, `reportLanguage` or the English default.
 - Stable or not, with the reasons.
-- Node.js and npm versions, or the install steps you gave.
+- Node.js and npm versions and the paths used, or the install steps you gave.
 - Sources that were missing or commands that failed.
-- The commit hash.
