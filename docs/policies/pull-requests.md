@@ -19,8 +19,8 @@
 ## Reviewers
 
 - At least one approval is required.
-- `github` requests a review from the `CODEOWNERS` of the paths touched.
-- Authors cannot review their own work. If the author is the owner, `github` asks them whom to assign.
+- `agent-team:github` requests a review from the `CODEOWNERS` of the paths touched.
+- Authors cannot review their own work. If the author is the owner, `agent-team:github` asks them whom to assign.
 - On paths that require an owner's approval, the reviewer must also be listed in `CODEOWNERS`.
 
 ## Merging
@@ -28,6 +28,6 @@
 | Change | Who decides |
 | --- | --- |
 | Agents, policies, architecture, contracts, ports, CI | A person listed in `CODEOWNERS` |
-| The inside of a module | `github` merges after one approval |
+| The inside of a module | `agent-team:github` merges after one approval |
 
-`github` merges only when every required check passes. It works under its own GitHub identity, never under a person's account.
+`agent-team:github` merges only when every required check passes. It works under its own GitHub identity, never under a person's account.
