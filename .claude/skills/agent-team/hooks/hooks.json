@@ -1,5 +1,5 @@
 {
-  "description": "Write guard: blocks edits outside the paths the current agent owns in .claude/ownership.json.",
+  "description": "Write guard: blocks edits outside the paths the current agent owns in .claude/ownership.json. Common rules: adds rules/common.md to every session and subagent.",
   "hooks": {
     "PreToolUse": [
       {
@@ -10,6 +10,28 @@
             "command": "case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) powershell -NoProfile -ExecutionPolicy Bypass -File \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-write.ps1\" ;; *) sh \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-write.sh\" ;; esac || exit 2",
             "timeout": 30,
             "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) powershell -NoProfile -ExecutionPolicy Bypass -File \"${CLAUDE_PLUGIN_ROOT}/scripts/session-rules.ps1\" SessionStart ;; *) sh \"${CLAUDE_PLUGIN_ROOT}/scripts/session-rules.sh\" SessionStart ;; esac",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) powershell -NoProfile -ExecutionPolicy Bypass -File \"${CLAUDE_PLUGIN_ROOT}/scripts/session-rules.ps1\" SubagentStart ;; *) sh \"${CLAUDE_PLUGIN_ROOT}/scripts/session-rules.sh\" SubagentStart ;; esac",
+            "timeout": 30
           }
         ]
       }

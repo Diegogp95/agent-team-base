@@ -83,9 +83,12 @@ foreach ($path in $files.Split([char]0)) {
     if ($path -and -not (Get-PathOwner $map $path ([StringComparison]::Ordinal))) { $problems.Add("'$path' has no owner. Assign it in .claude/ownership.json first.") }
 }
 
-# The plugin runs the write guard. A second copy in the settings would run it twice.
+# The plugin runs the write guard and loads the common rules. A second copy of the guard in the settings would run it twice.
 $hooksFile = Join-Path $plugin 'hooks\hooks.json'
-if (-not ([IO.File]::Exists($hooksFile) -and (Read-Utf8 $hooksFile).Contains('guard-write'))) { $problems.Add('plugin: hooks/hooks.json does not run the write guard.') }
+$hooksText = if ([IO.File]::Exists($hooksFile)) { Read-Utf8 $hooksFile } else { '' }
+if (-not $hooksText.Contains('guard-write')) { $problems.Add('plugin: hooks/hooks.json does not run the write guard.') }
+if (-not $hooksText.Contains('session-rules')) { $problems.Add('plugin: hooks/hooks.json does not load the common rules.') }
+if (-not [IO.File]::Exists((Join-Path $plugin 'rules\common.md'))) { $problems.Add('plugin: rules/common.md is missing.') }
 if ($settingsText.Contains('guard-write')) { $problems.Add('settings: the write guard runs from the plugin; remove it from .claude/settings.json.') }
 
 $codeOwners = Join-Path $root '.github\CODEOWNERS'
