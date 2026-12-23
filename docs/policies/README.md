@@ -22,7 +22,7 @@ Every agent follows the plugin's [common rules](../../.claude/skills/agent-team/
 ## How ownership is enforced
 
 1. The plugin's `PreToolUse` hook, defined in `.claude/skills/agent-team/hooks/hooks.json`, runs `guard-write.ps1` on Windows or `guard-write.sh` elsewhere and blocks edits outside the agent's paths. It does not see files written through shell commands. A session has no guard until the plugin is loaded; in a workspace that is not trusted, the plugin does not load.
-2. The `ownership` check compares every file in a pull request with the paths of the agent that declares it. It uses the rules on the base branch.
+2. The `ownership` check compares every file in a pull request with the paths of the agent that declares it. It uses the rules on the base branch. In a project, the [reusable workflow](../architecture/README.md#the-pull-request-check-in-a-project) runs it and also fails if `.claude/skills/agent-team/` differs from its release.
 3. `CODEOWNERS` and branch protection require a person's approval on critical paths.
 
 The same plugin's `SessionStart` and `SubagentStart` hooks, in the same `hooks.json`, add the common rules to every session and subagent, so each agent knows the ownership rules before it writes. They also load only with the plugin.

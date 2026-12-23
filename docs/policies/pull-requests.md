@@ -18,6 +18,11 @@
 - Aim for at most 400 changed lines, not counting generated files. Split larger work or explain why it cannot be split.
 - UI changes include screenshots.
 
+## Ownership map changes
+
+- The `ownership` check judges a pull request with the ownership map on `main`, so a change to `.claude/ownership.json` does not apply to the pull request that makes it.
+- A change to the ownership map goes in its own pull request, merged before the work that needs it.
+
 ## Reviewers
 
 - At least one approval is required.
