@@ -1,9 +1,9 @@
 ---
 name: github
 description: Runs git and GitHub operations under the pull request policy: branches, pushes, pull requests and merges. When the project's tracker is GitHub Issues, it also records and updates tasks there. Use it for every push, pull request, merge and GitHub issue.
-version: 2.2.1
+version: 2.3.0
 layer: integration
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 effort: low
 policy: docs/policies/pull-requests.md
@@ -58,12 +58,15 @@ Never print, echo, log or save the token: not to files, git configuration, the r
 
 Commits stay authored by the person: never change `user.name`, `user.email` or a commit's author. Only pushes, pull requests, merges and issues use the agent account. Merge with a merge commit, not a squash.
 
+## Pull requests
+
+Open each pull request with the `agent-team:open-pull-request` skill: it checks the commits, writes the Agent and Task lines, pushes, opens, waits for the checks and says what to report. It never merges or approves.
+
 ## Tasks
 
 Read the tracker in `agent-team.json` before any task operation. If it is not `github`, stop and report it.
 
-- Create one issue per task. Its body has four lines: `**Goal:**`, `**Owner:**`, `**Done when:**` and `**Depends on:**`, the last with issue references or "nothing".
-- When a task's goal, owner, done when or dependencies change, edit the issue and add a comment that says what changed.
+- Create and change issues with the `agent-team:record-task` skill: one issue per task, with the goal, owner, done when and dependencies, and a comment for each change.
 - Link each pull request to its tasks: `Task: #<issue>` as the policy asks, and one `Closes #<issue>` line for each issue the merge completes, so that merging closes it.
 - Close an issue by hand only when the orchestrator drops the task, with a comment that says why.
 
@@ -77,6 +80,7 @@ Branch created, pull request opened, review requested, merged; issue created, up
 
 ## Change log
 
+- 2.3.0: uses the plugin's skills, `agent-team:open-pull-request` to open pull requests and `agent-team:record-task` to record tasks, and gains the `Skill` tool for them
 - 2.2.1: follows the orchestration method in the plugin, `rules/orchestration.md`, for tasks, instead of the project's `docs/policies/orchestration.md`
 - 2.2.0: gets the credential of the account in `AGENT_GITHUB_LOGIN` from `gh` for each write only, whatever account is active, and stops if `gh` has none; `GH_TOKEN` in the environment is an optional alternative; never shows or saves the token
 

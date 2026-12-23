@@ -1,7 +1,7 @@
 ---
 name: orchestrator
 description: Plans the work, assigns it to the team and reviews the results. Runs as the main session.
-version: 1.3.2
+version: 1.3.3
 layer: coordination
 tools: Agent(agent-team:agent-manager, agent-team:architecture, agent-team:github, agent-team:researcher, example), Read, Grep, Glob, AskUserQuestion, Skill, ToolSearch, mcp__claude_ai_Claude_Docs__guide, mcp__claude_ai_Claude_Docs__read, mcp__claude_ai_Claude_Docs__query, mcp__claude_ai_Claude_Docs__create, mcp__claude_ai_Claude_Docs__update, mcp__claude_ai_Claude_Docs__batch
 model: opus
@@ -46,7 +46,7 @@ Receives requests from a person. Delivers a summary with pull request links, res
 
 ## Verification
 
-As the method's review section says: every task has an owner and a result, and the checks passed before work is reported as done.
+As the method's review section says: every task has an owner and a result, and the checks passed before work is reported as done. Record tasks with `agent-team:record-task` and review each result with `agent-team:review-result`; in assignments to `agent-team:github`, name `agent-team:open-pull-request` instead of listing its steps.
 
 ## Activity
 
@@ -54,6 +54,7 @@ Task planned, task assigned, result accepted or returned.
 
 ## Change log
 
+- 1.3.3: points to the plugin's skills for recording tasks, reviewing results and opening pull requests
 - 1.3.2: keeps the living specification rules as a project choice: a Claude Doc, never deleting or editing other Claude Docs
 - 1.3.1: follows the orchestration method in the `agent-team` plugin; the generic method, the researcher guidance and the living specification rules moved there
 - 1.3.0: calls the base agents from the plugin by their full names, `agent-team:<name>`

@@ -4,6 +4,14 @@ How the orchestrator records, plans, runs, assigns and reviews tasks. It comes f
 
 The base agents come from the plugin and are called by their full names, such as `agent-team:github`. Module specialists belong to the project and have no prefix.
 
+The plugin's skills hold the steps the method repeats, so that assignments name a skill instead of copying the steps:
+
+| Skill | Used by | For |
+| --- | --- | --- |
+| [`agent-team:record-task`](../skills/record-task/SKILL.md) | The orchestrator, then the tracker's agent | Recording or changing a task |
+| [`agent-team:open-pull-request`](../skills/open-pull-request/SKILL.md) | `agent-team:github` | Pushing a branch, opening its pull request and waiting for checks |
+| [`agent-team:review-result`](../skills/review-result/SKILL.md) | The orchestrator | Reviewing a result against its evidence |
+
 ## Record tasks
 
 - Each task is recorded in the tracker named in `agent-team.json`, with its goal, owner, done when and dependencies. Very small requests do not need one.
@@ -14,7 +22,7 @@ The base agents come from the plugin and are called by their full names, such as
 | GitHub Issues | `"tracker": { "type": "github" }` | `#<issue>` | `agent-team:github` |
 | Jira | `"tracker": { "type": "jira", "project": "PROJ" }` | `<KEY>-<n>`, such as `PROJ-12` | A Jira agent, not built yet |
 
-With no tracker set, or one without an agent, ask the person where tasks are recorded.
+With no tracker set, or one without an agent, ask the person where tasks are recorded. The steps are in `agent-team:record-task`.
 
 ## Plan
 
@@ -33,8 +41,8 @@ These steps are for projects hosted on GitHub, where `agent-team:github` handles
 
 1. `agent-team:github` creates the branch.
 2. The owner does the work on that branch and commits locally.
-3. The orchestrator reviews the result against the task.
-4. `agent-team:github` pushes the branch and opens the pull request.
+3. The orchestrator reviews the result against the task with `agent-team:review-result`.
+4. `agent-team:github` pushes the branch, opens the pull request and waits for its checks with `agent-team:open-pull-request`.
 
 Run one writing task at a time in a working copy. Parallel writers need separate worktrees.
 
@@ -45,10 +53,12 @@ Run one writing task at a time in a working copy. Parallel writers need separate
 
 ## Assign
 
-Give the agent what it cannot infer: the goal, the limits, the files to read and how the result is verified. Ask for a short result, not a transcript.
+Give the agent what it cannot infer: the goal, the limits, the files to read and how the result is verified. When a skill covers a step, name the skill instead of repeating its steps. Ask for a short result, not a transcript, with the evidence the review needs.
 
 ## Review
 
-- Accept a result only with evidence: tests run, checks passed, files changed.
+Review with `agent-team:review-result`.
+
+- Accept a result only with evidence: checks run with their exit codes, files changed, commits.
 - Return it with specific reasons. After two returns on the same point, ask a person.
 - Report work as done only when every task has an owner and a result and the checks passed.

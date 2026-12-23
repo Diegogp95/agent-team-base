@@ -115,6 +115,10 @@ project 10; rm "$p/.claude/skills/agent-team/rules/common.md"; validate 'plugin 
 project 11; replace "$p/.claude/skills/agent-team/agents/base.md" docs/policy.md .claude/skills/agent-team/rules/orchestration.md
 validate 'policy inside the plugin' 0
 project 12; replace "$p/.claude/skills/agent-team/agents/base.md" docs/policy.md docs/missing.md; validate 'missing policy' 1
+skill=.claude/skills/agent-team/skills/review-result
+project 13; replace "$p/$skill/SKILL.md" 'name: review-result' 'name: other'; validate 'skill name that does not match its folder' 1
+project 14; replace "$p/$skill/SKILL.md" 'description: ' 'summary: '; validate 'skill without a description' 1
+project 15; mkdir "$p/.claude/skills/agent-team/skills/empty"; validate 'skill folder without SKILL.md' 1
 
 run_git() { git -C "$root" -c user.name=test -c user.email=test@example.invalid -c core.autocrlf=false -c commit.gpgsign=false "$@" > /dev/null 2>&1; }
 branch() { # name, files

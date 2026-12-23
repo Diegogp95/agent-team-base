@@ -32,6 +32,25 @@ tr '\n\0' '\001\n' < "$list" | MAP=.claude/ownership.json AGENT='' IGNORE_CASE=0
 grep -q 'guard-write' "$plugin/hooks/hooks.json" 2>/dev/null || { echo 'plugin: hooks/hooks.json does not run the write guard.'; status=1; }
 grep -q 'session-rules' "$plugin/hooks/hooks.json" 2>/dev/null || { echo 'plugin: hooks/hooks.json does not load the common rules.'; status=1; }
 [ -f "$plugin/rules/common.md" ] || { echo 'plugin: rules/common.md is missing.'; status=1; }
+
+# Plugin skills: skills/<name>/SKILL.md, whose frontmatter has a name equal to the folder and a description.
+for dir in "$plugin"/skills/*; do
+    [ -d "$dir" ] || continue
+    skill=${dir##*/}
+    if [ ! -f "$dir/SKILL.md" ]; then echo "plugin: skills/$skill/SKILL.md is missing."; status=1; continue; fi
+    awk -v skill="$skill" '{ sub(/\r$/, "") }
+        NR == 1 { if ($0 != "---") exit; next }
+        $0 == "---" { closed = 1; exit }
+        /^name:/ { name = $0; sub(/^name:[ \t]*/, "", name); sub(/[ \t]+$/, "", name) }
+        /^description:[ \t]*[^ \t]/ { described = 1 }
+        END {
+            id = "plugin: skills/" skill "/SKILL.md"
+            if (!closed) { print id ": missing frontmatter."; exit 1 }
+            if (name != skill) print id ": \047name\047 must match the folder name."
+            if (!described) print id ": missing field \047description\047."
+            exit !(name == skill && described)
+        }' "$dir/SKILL.md" || status=1
+done
 if grep -q 'guard-write' .claude/settings.json 2>/dev/null; then echo 'settings: the write guard runs from the plugin; remove it from .claude/settings.json.'; status=1; fi
 
 if grep -q '@<owner>' .github/CODEOWNERS 2>/dev/null; then echo 'WARNING: .github/CODEOWNERS still has the @<owner> placeholder.'; fi

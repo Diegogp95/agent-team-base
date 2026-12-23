@@ -89,6 +89,22 @@ $hooksText = if ([IO.File]::Exists($hooksFile)) { Read-Utf8 $hooksFile } else { 
 if (-not $hooksText.Contains('guard-write')) { $problems.Add('plugin: hooks/hooks.json does not run the write guard.') }
 if (-not $hooksText.Contains('session-rules')) { $problems.Add('plugin: hooks/hooks.json does not load the common rules.') }
 if (-not [IO.File]::Exists((Join-Path $plugin 'rules\common.md'))) { $problems.Add('plugin: rules/common.md is missing.') }
+
+# Plugin skills: skills/<name>/SKILL.md, whose frontmatter has a name equal to the folder and a description.
+$skillsFolder = Join-Path $plugin 'skills'
+if ([IO.Directory]::Exists($skillsFolder)) {
+    foreach ($dir in Get-ChildItem -LiteralPath $skillsFolder -Directory) {
+        $id = "plugin: skills/$($dir.Name)/SKILL.md"
+        $skillFile = Join-Path $dir.FullName 'SKILL.md'
+        if (-not [IO.File]::Exists($skillFile)) { $problems.Add("plugin: skills/$($dir.Name)/SKILL.md is missing."); continue }
+        $text = (Read-Utf8 $skillFile).Replace("`r", '')
+        if ($text -notmatch '(?s)\A---\n(.*?)\n---(\n|\z)') { $problems.Add("${id}: missing frontmatter."); continue }
+        $fields = @{}
+        foreach ($line in $Matches[1].Split("`n")) { if ($line -match '^([\w-]+):\s*(.*?)\s*$') { $fields[$Matches[1]] = $Matches[2] } }
+        if ($fields.name -cne $dir.Name) { $problems.Add("${id}: 'name' must match the folder name.") }
+        if (-not $fields.description) { $problems.Add("${id}: missing field 'description'.") }
+    }
+}
 if ($settingsText.Contains('guard-write')) { $problems.Add('settings: the write guard runs from the plugin; remove it from .claude/settings.json.') }
 
 $codeOwners = Join-Path $root '.github\CODEOWNERS'
