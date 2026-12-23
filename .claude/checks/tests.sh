@@ -1,6 +1,6 @@
 #!/bin/sh
-# Tests the plugin's guard-write.sh with the shared guard cases, the hook command, the plugin's validator
-# and the pull request check.
+# Tests the plugin's guard-write.sh with the shared guard cases, the hook commands for the guard and the common rules,
+# the plugin's validator and the pull request check.
 # Linux and macOS version; tests.ps1 is the Windows version. These tests are not distributed with the plugin.
 here=$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd -P) || exit 1
 plugin=$here/../skills/agent-team
@@ -42,6 +42,24 @@ hook() { # name, expected code, plugin folder, file path
 hook 'own module' 0 "$root/.claude/skills/agent-team" src/demo/a.cs
 hook 'path of another agent' 2 "$root/.claude/skills/agent-team" docs/a.md
 hook 'missing guard script' 2 "$tmp/missing" src/demo/a.cs
+
+# The commands that add the common rules at session and subagent start. On Git Bash they run the Windows script.
+rules_hook() { # name, event, plugin folder, expected code
+    printf '%s\n' "BEGIN { if (!json_file(ARGV[1])) exit 1; print JV[\"hooks|$2|1|hooks|1|command\"]; exit }" > "$tmp/command.awk"
+    command=$(awk -f "$plugin/scripts/json.awk" -f "$tmp/command.awk" "$plugin/hooks/hooks.json")
+    out=$(printf '{"hook_event_name":"%s"}' "$2" | CLAUDE_PLUGIN_ROOT=$3 sh -c "$command" 2> /dev/null)
+    code=$?
+    if [ "$4" = 0 ]; then
+        case $out in *'"hookEventName":"'"$2"'"'*'"additionalContext":"# Agent team rules\n'*) ;; *) code="$code, unexpected output" ;; esac
+    fi
+    expect "rules hook: $1" "$4" "$code"
+}
+rules_hook 'session start' SessionStart "$root/.claude/skills/agent-team" 0
+rules_hook 'subagent start' SubagentStart "$root/.claude/skills/agent-team" 0
+sh "$root/.claude/skills/agent-team/scripts/session-rules.sh" Other > /dev/null 2>&1
+expect 'rules hook: unknown event' 1 $?
+rm "$root/.claude/skills/agent-team/rules/common.md"
+rules_hook 'missing rules' SessionStart "$root/.claude/skills/agent-team" 1
 rm -rf "$root/.git" "$root/.claude/worktrees"
 
 # The plugin's validator, on fresh copies of the project in validate-fixture/.
@@ -77,6 +95,11 @@ project 5; cp "$fixture/plugin-agents/base.md" "$p/.claude/skills/agent-team/age
 project 6; replace "$p/.claude/settings.json" '"orchestrator"' '"orchestrator", "hooks": "guard-write.sh"'; validate 'guard also in the settings' 1
 project 7; rm "$p/.claude/skills/agent-team/hooks/hooks.json"; validate 'plugin without the guard hook' 1
 project 8; echo x > "$p/src/a.txt"; validate 'file without an owner' 1
+project 9; replace "$p/.claude/skills/agent-team/hooks/hooks.json" session-rules other; validate 'plugin without the rules hook' 1
+project 10; rm "$p/.claude/skills/agent-team/rules/common.md"; validate 'plugin without the common rules' 1
+project 11; replace "$p/.claude/skills/agent-team/agents/base.md" docs/policy.md .claude/skills/agent-team/rules/orchestration.md
+validate 'policy inside the plugin' 0
+project 12; replace "$p/.claude/skills/agent-team/agents/base.md" docs/policy.md docs/missing.md; validate 'missing policy' 1
 
 run_git() { git -C "$root" -c user.name=test -c user.email=test@example.invalid -c core.autocrlf=false -c commit.gpgsign=false "$@" > /dev/null 2>&1; }
 branch() { # name, files

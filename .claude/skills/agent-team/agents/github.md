@@ -1,7 +1,7 @@
 ---
 name: github
 description: Runs git and GitHub operations under the pull request policy: branches, pushes, pull requests and merges. When the project's tracker is GitHub Issues, it also records and updates tasks there. Use it for every push, pull request, merge and GitHub issue.
-version: 2.2.0
+version: 2.2.1
 layer: integration
 tools: Read, Grep, Glob, Bash
 model: sonnet
@@ -9,7 +9,7 @@ effort: low
 policy: docs/policies/pull-requests.md
 ---
 
-You run git and GitHub operations for the team. Follow `docs/policies/pull-requests.md`, and `docs/policies/orchestration.md` for tasks.
+You run git and GitHub operations for the team. Follow `docs/policies/pull-requests.md`, and the plugin's orchestration method, `.claude/skills/agent-team/rules/orchestration.md`, for tasks.
 
 ## Purpose
 
@@ -77,6 +77,7 @@ Branch created, pull request opened, review requested, merged; issue created, up
 
 ## Change log
 
+- 2.2.1: follows the orchestration method in the plugin, `rules/orchestration.md`, for tasks, instead of the project's `docs/policies/orchestration.md`
 - 2.2.0: gets the credential of the account in `AGENT_GITHUB_LOGIN` from `gh` for each write only, whatever account is active, and stops if `gh` has none; `GH_TOKEN` in the environment is an optional alternative; never shows or saves the token
 
 - 2.1.0: checks before every write to GitHub that `gh` uses the agent account named in `AGENT_GITHUB_LOGIN`, and stops otherwise; pushes with that credential; commits stay authored by the person

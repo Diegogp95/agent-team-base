@@ -1,6 +1,6 @@
 {
   "name": "agent-team",
   "version": "0.1.0",
-  "description": "Shared parts of the agent team: base agents, the write guard and the validator.",
+  "description": "Shared parts of the agent team: base agents, common rules, the orchestration method, the write guard and the validator.",
   "license": "MIT"
 }

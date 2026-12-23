@@ -1,4 +1,4 @@
-# Runs the shared guard cases on the plugin's guard-write.ps1, and tests the plugin's validate.ps1. Windows version of tests.sh.
+# Runs the shared guard cases on the plugin's guard-write.ps1, and tests the plugin's validate.ps1 and session-rules.ps1. Windows version of tests.sh.
 # The pull request check runs only on GitHub, on Linux, and the hook command runs in Git Bash, so tests.sh covers them.
 # These tests are not distributed with the plugin.
 $ErrorActionPreference = 'Stop'
@@ -84,6 +84,33 @@ try {
     $p = New-Project 6; Edit-Text (Join-Path $p '.claude\settings.json') '"orchestrator"' '"orchestrator", "hooks": "guard-write.sh"'; Test-Validate 'guard also in the settings' 1 $p
     $p = New-Project 7; Remove-Item -LiteralPath (Join-Path $p '.claude\skills\agent-team\hooks\hooks.json'); Test-Validate 'plugin without the guard hook' 1 $p
     $p = New-Project 8; [IO.File]::WriteAllText((Join-Path $p 'src\a.txt'), "x`n"); Test-Validate 'file without an owner' 1 $p
+    $p = New-Project 9; Edit-Text (Join-Path $p '.claude\skills\agent-team\hooks\hooks.json') 'session-rules' 'other'; Test-Validate 'plugin without the rules hook' 1 $p
+    $p = New-Project 10; Remove-Item -LiteralPath (Join-Path $p '.claude\skills\agent-team\rules\common.md'); Test-Validate 'plugin without the common rules' 1 $p
+    $p = New-Project 11
+    Edit-Text (Join-Path $p '.claude\skills\agent-team\agents\base.md') 'docs/policy.md' '.claude/skills/agent-team/rules/orchestration.md'
+    Test-Validate 'policy inside the plugin' 0 $p
+    $p = New-Project 12; Edit-Text (Join-Path $p '.claude\skills\agent-team\agents\base.md') 'docs/policy.md' 'docs/missing.md'; Test-Validate 'missing policy' 1 $p
+
+    # The script that adds the common rules at session and subagent start.
+    $rulesScript = Join-Path $root '.claude\skills\agent-team\scripts\session-rules.ps1'
+    $rulesText = [IO.File]::ReadAllText((Join-Path $plugin 'rules\common.md'), $utf8).Replace("`r", '')
+    function Test-Rules([string]$Name, [string]$HookEvent, [int]$Expected) {
+        $ErrorActionPreference = 'Continue'  # Windows PowerShell turns native error output into errors.
+        $out = (powershell.exe -NoProfile -ExecutionPolicy Bypass -File $rulesScript $HookEvent 2> $null) -join "`n"
+        $code = $LASTEXITCODE
+        if ($Expected -eq 0 -and $code -eq 0) {
+            $answer = $null
+            try { $answer = $out | ConvertFrom-Json } catch { }
+            if (-not $answer -or $answer.hookSpecificOutput.hookEventName -cne $HookEvent -or $answer.hookSpecificOutput.additionalContext -cne $rulesText) { $code = 'unexpected output' }
+        }
+        if ("$code" -eq "$Expected") { Write-Host "ok    rules hook: $Name" }
+        else { Write-Host "FAIL  rules hook: $Name (expected $Expected, got $code)"; $script:failed++ }
+    }
+    Test-Rules 'session start' SessionStart 0
+    Test-Rules 'subagent start' SubagentStart 0
+    Test-Rules 'unknown event' Other 1
+    Remove-Item -LiteralPath (Join-Path $root '.claude\skills\agent-team\rules\common.md')
+    Test-Rules 'missing rules' SessionStart 1
 }
 finally {
     # Remove the junction first, so that its target is never followed.

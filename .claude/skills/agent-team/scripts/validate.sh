@@ -28,8 +28,10 @@ git ls-files -z --cached --others --exclude-standard > "$list" || { echo 'git ls
 tr '\n\0' '\001\n' < "$list" | MAP=.claude/ownership.json AGENT='' IGNORE_CASE=0 \
     awk -f "$here/json.awk" -f "$here/ownership.awk" || status=1
 
-# The plugin runs the write guard. A second copy in the settings would run it twice.
+# The plugin runs the write guard and loads the common rules. A second copy of the guard in the settings would run it twice.
 grep -q 'guard-write' "$plugin/hooks/hooks.json" 2>/dev/null || { echo 'plugin: hooks/hooks.json does not run the write guard.'; status=1; }
+grep -q 'session-rules' "$plugin/hooks/hooks.json" 2>/dev/null || { echo 'plugin: hooks/hooks.json does not load the common rules.'; status=1; }
+[ -f "$plugin/rules/common.md" ] || { echo 'plugin: rules/common.md is missing.'; status=1; }
 if grep -q 'guard-write' .claude/settings.json 2>/dev/null; then echo 'settings: the write guard runs from the plugin; remove it from .claude/settings.json.'; status=1; fi
 
 if grep -q '@<owner>' .github/CODEOWNERS 2>/dev/null; then echo 'WARNING: .github/CODEOWNERS still has the @<owner> placeholder.'; fi
