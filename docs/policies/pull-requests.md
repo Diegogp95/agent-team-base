@@ -12,7 +12,7 @@
 - One pull request carries the work of one agent.
 - The description starts with `Agent: <name>@<version>` and `Task: <task>`. People write `Agent: human`.
 - A pull request that declares an agent must be opened by the account in the repository variable `AGENT_GITHUB_LOGIN`, the agent account. That account cannot declare `Agent: human`. The `ownership` check enforces both.
-- `Task:` is the [task's reference](orchestration.md#record-tasks): `#<issue>` with GitHub Issues or `<KEY>-<n>` with Jira. Without a task, write `Task: none` and the reason on the same line.
+- `Task:` is the [task's reference](../../.claude/skills/agent-team/rules/orchestration.md#record-tasks): `#<issue>` with GitHub Issues or `<KEY>-<n>` with Jira. Without a task, write `Task: none` and the reason on the same line.
 - When merging completes a GitHub issue, the description also says `Closes #<issue>`.
 - It says what changes, why and how it was verified.
 - Aim for at most 400 changed lines, not counting generated files. Split larger work or explain why it cannot be split.
