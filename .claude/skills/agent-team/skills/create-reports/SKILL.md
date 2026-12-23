@@ -119,6 +119,15 @@ Both layers have these sections, in this order:
 
 The technical report adds **Decisions** (each decision with its status) and **Risks**. The product report says the same things without technical detail.
 
+### Markdown layout
+
+Reports are read quickly, so they show the answer first and keep each section short:
+
+- **Top of the report:** the title, then one quoted line with the state in capitals, such as `> **State: UNKNOWN** · <project> <version> · Deck: [<name>.pptx](<name>.pptx)`, then a one-row table of the key numbers (pull requests in the default branch, tasks closed, tasks open, open bugs or blockers), then the summary in at most three bullets.
+- **Tables instead of long lists:** progress, pending work, stability points, adoption steps, decisions and risks are tables. A list longer than about five items becomes a table.
+- **Short sections:** one or two sentences of context at most before each table. Sources go in one short paragraph under the summary.
+- The product report uses the same layout with plain column names, such as "What it means", and no hashes, paths or agent names outside the reference column.
+
 ### Files
 
 In `docs/reports/`, a shared path in `.claude/ownership.json` that `.gitignore` excludes, with today's date:
@@ -135,18 +144,7 @@ Write the Markdown files with your edit tools. Then build each deck:
    - macOS: `brew install node`.
    - Linux: the distribution's `nodejs` and `npm` packages, or the LTS installer from <https://nodejs.org>.
 2. **Library.** Install [pptxgenjs](https://gitbrent.github.io/PptxGenJS/) once into a temporary directory outside the repository, never into the project: `npm install --no-save --no-package-lock --prefix <temp dir> pptxgenjs@3`. It needs network access. Nothing is added to the repository.
-3. **Outline.** For each report, write a JSON outline with your edit tools to `docs/reports/<name>.outline.json`, next to its deck: the write guard refuses paths outside the repository, so it cannot go to a temporary directory. It is git-ignored like the reports and may stay there. Use one slide per section and up to six short bullets per slide:
-
-   ```json
-   {
-     "title": "Technical report, 2026-01-31",
-     "subtitle": "<project> <version>: stable",
-     "language": "<language tag>",
-     "slides": [
-       { "title": "Summary", "bullets": ["..."], "notes": "Optional speaker notes" }
-     ]
-   }
-   ```
+3. **Outline.** For each report, write a JSON outline with your edit tools to `docs/reports/<name>.outline.json`, next to its deck: the write guard refuses paths outside the repository, so it cannot go to a temporary directory. It is git-ignored like the reports and may stay there. Build it as described under [Deck outline](#deck-outline).
 
 4. **Build.** Run the plugin's generator with `NODE_PATH` pointing at the library:
 
@@ -156,9 +154,61 @@ Write the Markdown files with your edit tools. Then build each deck:
 
    In PowerShell: `$env:NODE_PATH = "<temp dir>\node_modules"; try { node .claude/skills/agent-team/skills/create-reports/scripts/make-deck.cjs docs/reports/<name>.outline.json docs/reports/<name>.pptx } finally { Remove-Item Env:NODE_PATH }`.
 
-   The generator writes only the deck it is given, inside the shared `docs/reports/`. Never use it, or any shell command, to write a path your edit tools would refuse.
+   The generator writes only the deck it is given, inside the shared `docs/reports/`. Never use it, or any shell command, to write a path your edit tools would refuse. It exits with 2 for a bad outline, such as an unknown slide type, and 3 when pptxgenjs is missing.
+
+5. **Look at it.** On Windows with PowerPoint installed, export every slide to PNG into `docs/reports/<name>-preview/`, read each image and fix the outline where something looks wrong: text cut short with an ellipsis, a nearly empty slide, a table split for one row, a chart that says nothing. Then delete the preview folder. In PowerShell:
+
+   ```powershell
+   $app = New-Object -ComObject PowerPoint.Application
+   try { $p = $app.Presentations.Open("<full path>\docs\reports\<name>.pptx", $true, $false, $false); $p.SaveAs("<full path>\docs\reports\<name>-preview", 18); $p.Close() } finally { $app.Quit() }
+   ```
+
+   Without PowerPoint, say in the report that the deck was not looked at.
 
 Leave the reports, decks and outlines uncommitted: `git status` does not show them, and that is expected.
+
+### Deck outline
+
+The outline is JSON. The generator draws a cover, then one or more slides for each entry in `slides`, with a theme, a footer with the project, date and slide number, and text sized to fit. Long content is split over numbered slides, such as "Pending (1/2)", and too long a text is shortened with an ellipsis, so keep texts short.
+
+```json
+{
+  "title": "Technical report",
+  "subtitle": "<project> <version>: progress, pending work, stability and new version",
+  "project": "<project> <version>",
+  "date": "2026-01-31",
+  "language": "<language tag>",
+  "status": "stable | not-stable | unknown",
+  "slides": [ { "type": "kpis", "title": "Summary", "items": [] } ]
+}
+```
+
+`project` and `date` go in the footer and on the cover; `status` puts a coloured badge on the cover. Every slide takes `title` and optional `notes`, for speaker notes. Slide types:
+
+| `type` | Fields | Limits |
+| --- | --- | --- |
+| `bullets`, the default when `type` is missing | `bullets`: strings; optional `lead`: one sentence above them | 6 per slide, split beyond |
+| `kpis` | `items`: `{ "value", "label", "detail", "tone" }`; optional `bullets`: up to 3 lines under the cards | 4 cards per slide; value a few characters, label up to about 25 |
+| `status` | `state`: `stable`, `not-stable` or `unknown`; `summary`: one or two sentences; `reasons`: `{ "text", "result" }` with `result` `pass`, `fail`, `unknown` or `info` | 5 reasons per slide |
+| `table` | `columns`: strings; `rows`: arrays of strings or `{ "text", "tone" }`; optional `widths`: relative column weights; optional `caption` | 8 rows per slide, split beyond; cells up to two lines |
+| `chart` | `chart`: `bar` or `doughnut`; `labels` and `values`, or `series`: `{ "name", "labels", "values" }` for several bars; optional `colors`, `bullets` (up to 4, shown beside the chart) and `caption` | Doughnut takes one series; labels longer than 12 characters turn bars horizontal |
+| `timeline` | `milestones`: `{ "date", "title", "detail", "state" }` with `state` `done`, `current` or `next` | 6 per slide; title up to two lines |
+| `two-column` | `left` and `right`: `{ "title", "bullets", "tone" }` | 6 bullets per column per slide |
+
+`tone` is `good` (green), `warn` (amber), `bad` (red), `accent` (blue) or `neutral` (navy). Labels for the state, such as "Unknown", follow `language`; give `label` on a `status` slide, or `statusLabel` at the top, for a language other than English or Spanish.
+
+Which data goes into which slide:
+
+| Section | Technical deck | Product deck |
+| --- | --- | --- |
+| Summary | `kpis`: pull requests in the default branch, tasks closed, tasks open, and the state with `tone`; `bullets` for the two or three main points | `kpis` in plain words, such as "Improvements", "Open tasks", "Open bugs", "Ready to use?" |
+| Stability | `status` with each point of [Stable or not](#stable-or-not) as a reason | `status` with the same points in plain words |
+| Progress | `timeline` of milestones, then `table` of pull requests (number, title, date, note); optionally a `chart` of merges per day or per area | `two-column`: available now and what comes next; `timeline` of milestones |
+| Pending | `table` of open tasks and pending pull requests, with checks or notes in a toned cell | In the `two-column` slide's "next" column |
+| New version | `two-column`: adoption steps and migration notes | `bullets` with a `lead` saying whether anything must be migrated |
+| Decisions | `table` with the status in a toned cell | Left out |
+| Risks | `bullets` or `table` | Left out, or one plain bullet if it affects users |
+| Tasks closed and open | `chart` doughnut, optional | `chart` doughnut: done and open |
 
 ## Report
 
@@ -166,4 +216,5 @@ Leave the reports, decks and outlines uncommitted: `git status` does not show th
 - The language used and where it came from: argument, `reportLanguage` or the English default.
 - The state, stable, not stable or unknown, with the reasons.
 - Node.js and npm versions and the paths used, or the install steps you gave.
+- Whether the decks were looked at slide by slide, and what you changed after looking.
 - Sources that were missing or commands that failed.
