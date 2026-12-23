@@ -1,12 +1,13 @@
 # Checks agent files against the ownership map and settings. Load after json.awk.
-# Arguments: agent files. Environment: ROOT.
+# Arguments: agent files. Environment: ROOT (project root), PLUGIN (plugin folder).
+# Agents in PLUGIN/agents/ are named <plugin name>:<file name>; the others are named after their file.
 function problem(text) { print text; BAD = 1 }
 function finish(   i, name) {
     if (id == "") return
     if (dashes < 2) problem(id ": missing frontmatter.")
     for (i = 1; i <= nf; i++) if (field[need[i]] == "") problem(id ": missing field '" need[i] "'.")
     for (i = 1; i <= ns; i++) if (!(section[i] in seen)) problem(id ": missing section '" section[i] "'.")
-    if (field["name"] != id) problem(id ": 'name' must match the file name.")
+    if (field["name"] != base) problem(id ": 'name' must match the file name.")
     if (!(("- " field["version"] ":") in logged)) problem(id ": version " field["version"] " is not in its change log.")
     name = ROOT "/" field["policy"]
     if (field["policy"] != "" && (getline line < name) < 0) problem(id ": policy '" field["policy"] "' does not exist.")
@@ -16,7 +17,10 @@ function finish(   i, name) {
     tools[id] = field["tools"]
 }
 BEGIN {
-    ROOT = ENVIRON["ROOT"]
+    ROOT = ENVIRON["ROOT"]; PLUGIN = ENVIRON["PLUGIN"]
+    if (!json_file(PLUGIN "/.claude-plugin/plugin.json") || JV["name"] == "") problem("plugin: .claude-plugin/plugin.json has no name.")
+    PREFIX = JV["name"] ":"
+    split("", JT); split("", JV)
     nf = split("name description version layer tools model effort policy", need, " ")
     ns = split("Purpose|Reads|Forbidden|Autonomy|Requires approval for|Receives from / delivers to|Verification|Activity|Change log", section, "|")
     if (!json_file(ROOT "/.claude/settings.json") || JV["agent"] != "orchestrator") problem("settings: 'agent' must be 'orchestrator'.")
@@ -24,7 +28,8 @@ BEGIN {
     if (!json_file(ROOT "/.claude/ownership.json")) { problem("ownership map: invalid JSON."); exit 1 }
 }
 FNR == 1 {
-    finish(); id = FILENAME; sub(/.*\//, "", id); sub(/\.md$/, "", id)
+    finish(); base = FILENAME; sub(/.*\//, "", base); sub(/\.md$/, "", base)
+    id = index(FILENAME, PLUGIN "/agents/") == 1 ? PREFIX base : base
     dashes = 0; split("", field); split("", seen); split("", logged)
 }
 { sub(/\r$/, "") }

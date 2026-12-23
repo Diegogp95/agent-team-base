@@ -1,0 +1,10 @@
+{
+  "defaultOwner": "agent-team:base",
+  "explicitOwnerRequired": ["src/"],
+  "shared": [],
+  "agents": {
+    "orchestrator": [],
+    "agent-team:base": [".claude/", "docs/"],
+    "demo": ["src/demo/"]
+  }
+}

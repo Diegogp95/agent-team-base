@@ -1,5 +1,6 @@
 #!/bin/sh
-# Tests the plugin's guard-write.sh with the shared guard cases, the hook command, and the pull request check.
+# Tests the plugin's guard-write.sh with the shared guard cases, the hook command, the plugin's validator
+# and the pull request check.
 # Linux and macOS version; tests.ps1 is the Windows version. These tests are not distributed with the plugin.
 here=$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd -P) || exit 1
 plugin=$here/../skills/agent-team
@@ -42,6 +43,40 @@ hook 'own module' 0 "$root/.claude/skills/agent-team" src/demo/a.cs
 hook 'path of another agent' 2 "$root/.claude/skills/agent-team" docs/a.md
 hook 'missing guard script' 2 "$tmp/missing" src/demo/a.cs
 rm -rf "$root/.git" "$root/.claude/worktrees"
+
+# The plugin's validator, on fresh copies of the project in validate-fixture/.
+fixture=$here/validate-fixture
+project() { # number; sets p to a new project with the plugin, the fixture agents and a git repository
+    p=$tmp/validate$1
+    mkdir -p "$p/.claude/agents" "$p/.claude/skills" "$p/docs" "$p/src/demo"
+    cp -R "$plugin" "$p/.claude/skills/agent-team"
+    rm -rf "$p/.claude/skills/agent-team/agents"; mkdir "$p/.claude/skills/agent-team/agents"
+    cp "$fixture/plugin-agents/"*.md "$p/.claude/skills/agent-team/agents/"
+    cp "$fixture/agents/"*.md "$p/.claude/agents/"
+    cp "$fixture/ownership.json" "$fixture/settings.json" "$p/.claude/"
+    cp "$fixture/policy.md" "$p/docs/"
+    echo x > "$p/src/demo/a.txt"
+    git -C "$p" init -q
+}
+replace() { # file, old text, new text
+    awk -v old="$2" -v new="$3" '{ out = ""; s = $0
+        while ((i = index(s, old)) > 0) { out = out substr(s, 1, i - 1) new; s = substr(s, i + length(old)) }
+        print out s }' "$1" > "$1.new" && mv "$1.new" "$1"
+}
+validate() { # name, expected code, folder to run from (default: pass the project root)
+    if [ -n "$3" ]; then (cd "$3" && sh "$p/.claude/skills/agent-team/scripts/validate.sh") > /dev/null 2>&1
+    else sh "$p/.claude/skills/agent-team/scripts/validate.sh" "$p" > /dev/null 2>&1; fi
+    expect "validate: $1" "$2" $?
+}
+project 1; validate 'valid project' 0
+project 2; validate 'run from a subfolder' 0 "$p/src/demo"
+project 3; replace "$p/.claude/ownership.json" agent-team:base base; replace "$p/.claude/agents/orchestrator.md" agent-team:base base
+validate 'plugin agent without its prefix' 1
+project 4; replace "$p/.claude/agents/orchestrator.md" 'agent-team:base, ' ''; validate 'agent missing from the orchestrator' 1
+project 5; cp "$fixture/plugin-agents/base.md" "$p/.claude/skills/agent-team/agents/other.md"; validate 'agent file without a map entry' 1
+project 6; replace "$p/.claude/settings.json" '"orchestrator"' '"orchestrator", "hooks": "guard-write.sh"'; validate 'guard also in the settings' 1
+project 7; rm "$p/.claude/skills/agent-team/hooks/hooks.json"; validate 'plugin without the guard hook' 1
+project 8; echo x > "$p/src/a.txt"; validate 'file without an owner' 1
 
 run_git() { git -C "$root" -c user.name=test -c user.email=test@example.invalid -c core.autocrlf=false -c commit.gpgsign=false "$@" > /dev/null 2>&1; }
 branch() { # name, files
