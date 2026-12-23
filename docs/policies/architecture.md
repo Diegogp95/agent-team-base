@@ -9,7 +9,7 @@
 ## Port changes
 
 1. The module's specialist proposes the change.
-2. Architecture reviews its effect on other modules and gives a verdict.
+2. `agent-team:architecture` reviews its effect on other modules and gives a verdict.
 3. A person approves the pull request. `CODEOWNERS` enforces it on `src/*/ports/`.
 
 ## Contracts
@@ -19,5 +19,5 @@
 
 ## Documentation
 
-- Architecture maintains `docs/`, except `docs/modules/`, where each specialist documents its module.
+- `agent-team:architecture` maintains `docs/`, except `docs/modules/`, where each specialist documents its module.
 - Decisions that are costly to reverse are recorded in `docs/architecture/decisions/`, numbered, with context, decision and consequences.
